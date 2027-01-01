@@ -21,7 +21,6 @@ jobs:
       - run: sed -i 's/android:label="snowyclient"/android:label="SnowyClient"/' android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
-      - run: dart run flutter_launcher_icons
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
@@ -40,6 +39,7 @@ jobs:
       - run: flutter create . --project-name snowyclient --platforms=android,windows
       - run: (Get-Content windows/runner/main.cpp) -replace 'window\.Create\(".*?"', 'window.Create("SnowyClient"' | Set-Content windows/runner/main.cpp
       - run: flutter pub get
+      - run: dart run flutter_launcher_icons
       - run: flutter build windows --release
       - uses: actions/upload-artifact@v4
         with:

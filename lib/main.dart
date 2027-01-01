@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import 'core/models/launcher_instance.dart';
+import 'core/services/modpack_installer.dart';
 import 'core/storage/instance_repository.dart';
 
 final ValueNotifier<Color> snowyAccent = ValueNotifier<Color>(const Color(0xFF69D8FF));
@@ -1165,12 +1166,14 @@ class _ModpacksScreenState extends State<ModpacksScreen> {
 
   Future<void> _loadDownloaded() async {
     try {
-      final directory = await _packsDirectory();
-      final files = await directory.list().where((entry) => entry is File && entry.path.toLowerCase().endsWith('.mrpack')).toList();
+      final installed = await InstanceRepository().loadAll();
       if (!mounted) return;
-      setState(() => downloaded = files.map((entry) => entry.uri.pathSegments.last).toList());
+      setState(() => downloaded = installed
+          .where((item) => item.modpackProjectId != null)
+          .map((item) => item.name)
+          .toList());
     } catch (_) {
-      // The download list can be refreshed when storage becomes available.
+      // The installed list can be refreshed when storage becomes available.
     }
   }
 
@@ -1246,21 +1249,27 @@ class _ModpacksScreenState extends State<ModpacksScreen> {
         throw Exception('No downloadable .mrpack file was found for this project.');
       }
       final fileUri = Uri.parse(selectedFile['url'] as String);
+      if (fileUri.scheme != 'https') {
+        throw const FormatException('Modpack archive must be downloaded over HTTPS.');
+      }
       final fileResponse = await http.get(fileUri).timeout(const Duration(minutes: 3));
       if (fileResponse.statusCode != 200) {
         throw Exception('Modpack download failed (HTTP ${fileResponse.statusCode}).');
       }
-      final directory = await _packsDirectory();
-      final safeName = (selectedFile['filename'] as String)
-          .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
-      final output = File('${directory.path}${Platform.pathSeparator}$safeName');
-      await output.writeAsBytes(fileResponse.bodyBytes, flush: true);
+      final installer = ModpackInstaller();
+      final result = await installer.installFromBytes(
+        archiveBytes: fileResponse.bodyBytes,
+        projectId: pack.id,
+        projectName: pack.title,
+      );
+      installer.dispose();
       await _loadDownloaded();
       if (!mounted) return;
-      _showNotice(context, 'Downloaded ${pack.title}. The .mrpack file is saved in SnowyClient storage.');
+      _showNotice(context,
+        'Installed ${pack.title}: ${result.downloadedFiles} client files verified and saved. Game launching is still being developed.');
     } catch (e) {
       if (!mounted) return;
-      setState(() => error = 'Download failed: $e');
+      setState(() => error = 'Modpack install failed: $e');
     } finally {
       if (mounted) setState(() => downloadingId = null);
     }
@@ -1286,7 +1295,7 @@ class _ModpacksScreenState extends State<ModpacksScreen> {
               const SizedBox(height: 7),
               const Text('Find a pack by name', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
-              const Text('Search Modrinth modpacks and download their .mrpack files.',
+              const Text('Search Modrinth, download modpack files and create a local instance.',
                 style: TextStyle(color: muted, fontSize: 12)),
               const SizedBox(height: 18),
               Row(children: [
@@ -1347,13 +1356,13 @@ class _ModpacksScreenState extends State<ModpacksScreen> {
               for (final name in downloaded)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.archive_rounded, color: ice),
+                  leading: const Icon(Icons.inventory_2_rounded, color: ice),
                   title: Text(name, style: const TextStyle(fontSize: 12)),
-                  subtitle: const Text('Saved in SnowyClient app storage',
+                  subtitle: const Text('Installed locally • launching not ready yet',
                     style: TextStyle(color: muted, fontSize: 10)),
                 ),
               const SizedBox(height: 18),
-              const Text('Modrinth is the source of these projects. Downloaded .mrpack files are not installed as playable instances yet.',
+              const Text('Modpack files are installed and hash-checked. Minecraft libraries, assets, loader setup and game launching are still pending.',
                 style: TextStyle(color: muted, fontSize: 11)),
             ]),
           ),

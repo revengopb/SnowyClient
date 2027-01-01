@@ -76,7 +76,9 @@ class _LauncherShellState extends State<LauncherShell> {
                       duration: const Duration(milliseconds: 220),
                       child: selected == 0
                           ? const HomeScreen(key: ValueKey('home'))
-                          : SectionScreen(
+                          : selected == 1
+                              ? const InstancesScreen(key: ValueKey('instances'))
+                              : SectionScreen(
                               key: ValueKey(selected),
                               title: destinations[selected].label,
                               icon: destinations[selected].icon,
@@ -530,4 +532,182 @@ void _showNotice(BuildContext context, String message) {
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
   );
+}
+
+
+class _Instance {
+  final String name;
+  final String version;
+  final String loader;
+  const _Instance(this.name, this.version, this.loader);
+}
+
+class InstancesScreen extends StatefulWidget {
+  const InstancesScreen({super.key});
+
+  @override
+  State<InstancesScreen> createState() => _InstancesScreenState();
+}
+
+class _InstancesScreenState extends State<InstancesScreen> {
+  String filter = 'All';
+  final List<_Instance> instances = [
+    const _Instance('Vanilla Survival', '1.21.11', 'Vanilla'),
+    const _Instance('Fabric Performance', '1.21.11', 'Fabric'),
+    const _Instance('Forge Adventure', '1.20.1', 'Forge'),
+    const _Instance('NeoForge Test', '1.21.4', 'NeoForge'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = instances.where((item) => filter == 'All' || item.loader == filter).toList();
+    return LayoutBuilder(builder: (context, constraints) {
+      final compact = constraints.maxWidth < 650;
+      return SingleChildScrollView(
+        padding: EdgeInsets.all(compact ? 16 : 28),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1080),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('YOUR GAME PROFILES', style: TextStyle(
+                color: ice, fontSize: 10, letterSpacing: 1.8, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              const Text('Instances', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              const Text('Keep different Minecraft versions and mod loaders separate.',
+                style: TextStyle(color: muted, fontSize: 13)),
+              const SizedBox(height: 20),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final item in ['All', 'Vanilla', 'Fabric', 'Forge', 'NeoForge'])
+                  ChoiceChip(
+                    label: Text(item),
+                    selected: filter == item,
+                    onSelected: (_) => setState(() => filter = item),
+                    selectedColor: ice.withValues(alpha: 0.2),
+                    side: BorderSide(color: filter == item ? ice : const Color(0xFF2A405A)),
+                    labelStyle: TextStyle(color: filter == item ? ice : muted, fontSize: 12),
+                  ),
+              ]),
+              const SizedBox(height: 16),
+              for (final instance in visible) ...[
+                _InstanceTile(
+                  instance: instance,
+                  onLaunch: () => _showNotice(context,
+                    'Game launching is not connected yet. This is an instance UI preview.'),
+                ),
+                const SizedBox(height: 10),
+              ],
+              if (visible.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(28),
+                  child: Center(child: Text('No instances in this category.', style: TextStyle(color: muted))),
+                ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: compact ? double.infinity : 260,
+                child: FilledButton.icon(
+                  onPressed: _createInstance,
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Create instance'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: ice, foregroundColor: const Color(0xFF07111E),
+                    padding: const EdgeInsets.symmetric(vertical: 15)),
+                ),
+              ),
+              const SizedBox(height: 18),
+              const Text('Note: listed profiles are sample UI data. Installation and launching are next milestones.',
+                style: TextStyle(color: muted, fontSize: 11)),
+            ]),
+          ),
+        ),
+      );
+    });
+  }
+
+  Future<void> _createInstance() async {
+    final nameController = TextEditingController();
+    String version = '1.21.11';
+    String loader = 'Vanilla';
+    final result = await showDialog<_Instance>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: panel,
+          title: const Text('Create instance'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: nameController,
+              decoration: const InputDecoration(labelText: 'Instance name', hintText: 'My Minecraft'),
+            ),
+            const SizedBox(height: 14),
+            DropdownButtonFormField<String>(
+              value: version,
+              decoration: const InputDecoration(labelText: 'Minecraft version'),
+              items: ['1.21.11', '1.21.4', '1.20.1', '1.19.4']
+                  .map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+              onChanged: (v) => setDialogState(() => version = v ?? version),
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              value: loader,
+              decoration: const InputDecoration(labelText: 'Mod loader'),
+              items: ['Vanilla', 'Fabric', 'Forge', 'NeoForge']
+                  .map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+              onChanged: (v) => setDialogState(() => loader = v ?? loader),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () {
+                final name = nameController.text.trim();
+                if (name.isNotEmpty) Navigator.pop(dialogContext, _Instance(name, version, loader));
+              },
+              child: const Text('Add'),
+            ),
+          ],
+        ),
+      ),
+    );
+    nameController.dispose();
+    if (result != null && mounted) {
+      setState(() => instances.add(result));
+      _showNotice(context, 'Instance added to this preview session.');
+    }
+  }
+}
+
+class _InstanceTile extends StatelessWidget {
+  final _Instance instance;
+  final VoidCallback onLaunch;
+  const _InstanceTile({required this.instance, required this.onLaunch});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: panel, borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: const Color(0xFF243951))),
+      child: Row(children: [
+        Container(
+          width: 48, height: 48,
+          decoration: BoxDecoration(color: const Color(0xFF203B36), borderRadius: BorderRadius.circular(12)),
+          child: const Icon(Icons.grass_rounded, color: Color(0xFF8AD68D), size: 26),
+        ),
+        const SizedBox(width: 13),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(instance.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+          const SizedBox(height: 4),
+          Text('${instance.loader} • Minecraft ${instance.version}',
+            style: const TextStyle(color: muted, fontSize: 11)),
+        ])),
+        IconButton(
+          onPressed: onLaunch,
+          tooltip: 'Launch (preview)',
+          icon: const Icon(Icons.play_circle_fill_rounded, color: ice, size: 30),
+        ),
+      ]),
+    );
+  }
 }

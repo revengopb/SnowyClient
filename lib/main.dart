@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
+final ValueNotifier<Color> snowyAccent = ValueNotifier<Color>(const Color(0xFF69D8FF));
+final ValueNotifier<String> snowyThemeName = ValueNotifier<String>('Midnight Ice');
+
 void main() => runApp(const SnowyClientApp());
 
 const Color bg = Color(0xFF080E1B);
@@ -18,14 +21,16 @@ class SnowyClientApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return ValueListenableBuilder<Color>(
+      valueListenable: snowyAccent,
+      builder: (context, accent, _) => MaterialApp(
       title: 'SnowyClient',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
         scaffoldBackgroundColor: bg,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: ice,
+          seedColor: accent,
           brightness: Brightness.dark,
           surface: bg,
         ),
@@ -33,7 +38,7 @@ class SnowyClientApp extends StatelessWidget {
         fontFamily: 'Arial',
       ),
       home: const LauncherShell(),
-    );
+    ));
   }
 }
 
@@ -84,6 +89,8 @@ class _LauncherShellState extends State<LauncherShell> {
                               ? const InstancesScreen(key: ValueKey('instances'))
                               : selected == 3
                                   ? const WardrobeScreen(key: ValueKey('wardrobe'))
+                              : selected == 7
+                                  ? const SettingsScreen(key: ValueKey('settings'))
                                   : SectionScreen(
                               key: ValueKey(selected),
                               title: destinations[selected].label,
@@ -470,6 +477,113 @@ class _QuickChip extends StatelessWidget {
         foregroundColor: const Color(0xFFBBD0E5),
         side: const BorderSide(color: Color(0xFF2A405A)),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13)),
+    );
+  }
+}
+
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  static const presets = <String, Color>{
+    'Midnight Ice': Color(0xFF69D8FF),
+    'Aurora Violet': Color(0xFFB49AFF),
+    'Emerald Frost': Color(0xFF65E0B0),
+    'Sunset Coral': Color(0xFFFF9A83),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 850),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('PERSONALIZE YOUR LAUNCHER', style: TextStyle(
+              color: ice, fontSize: 10, letterSpacing: 1.8, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            const Text('Appearance & themes', style: TextStyle(fontSize: 29, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            const Text('Choose an accent palette for your SnowyClient interface.',
+              style: TextStyle(color: muted, fontSize: 13)),
+            const SizedBox(height: 22),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFF263A53))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('COLOR THEMES', style: TextStyle(
+                  color: muted, fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 15),
+                Wrap(spacing: 12, runSpacing: 12, children: [
+                  for (final entry in presets.entries)
+                    ValueListenableBuilder<String>(
+                      valueListenable: snowyThemeName,
+                      builder: (context, current, _) {
+                        final active = current == entry.key;
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(13),
+                          onTap: () {
+                            snowyThemeName.value = entry.key;
+                            snowyAccent.value = entry.value;
+                          },
+                          child: Container(
+                            width: 158,
+                            padding: const EdgeInsets.all(13),
+                            decoration: BoxDecoration(
+                              color: panelSoft, borderRadius: BorderRadius.circular(13),
+                              border: Border.all(color: active ? entry.value : const Color(0xFF2A405A),
+                                width: active ? 2 : 1)),
+                            child: Row(children: [
+                              Container(width: 25, height: 25, decoration: BoxDecoration(
+                                color: entry.value, shape: BoxShape.circle)),
+                              const SizedBox(width: 9),
+                              Expanded(child: Text(entry.key, style: const TextStyle(
+                                fontSize: 11, fontWeight: FontWeight.w700))),
+                              if (active) Icon(Icons.check_circle_rounded, color: entry.value, size: 17),
+                            ]),
+                          ),
+                        );
+                      },
+                    ),
+                ]),
+              ]),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFF263A53))),
+              child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('BRANDING', style: TextStyle(
+                  color: muted, fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.bold)),
+                SizedBox(height: 12),
+                Row(children: [
+                  _SnowMark(),
+                  SizedBox(width: 12),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('SnowyClient', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    SizedBox(height: 3),
+                    Text('Original Minecraft launcher', style: TextStyle(color: muted, fontSize: 11)),
+                  ])),
+                  Text('v0.1.0', style: TextStyle(color: muted, fontSize: 11)),
+                ]),
+              ]),
+            ),
+            const SizedBox(height: 16),
+            const Text('Theme selection currently applies instantly for this session. Saving preferences between app restarts will be added next.',
+              style: TextStyle(color: muted, fontSize: 11)),
+          ]),
+        ),
+      ),
     );
   }
 }

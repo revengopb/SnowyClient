@@ -4,29 +4,33 @@ SnowyClient uses Flutter and Dart for its shared launcher interface.
 
 ## Current structure
 
-- `lib/main.dart` — current responsive launcher UI.
-- `lib/core/models/` — typed launcher data models.
-- `lib/core/storage/` — local profile persistence.
-- `lib/core/services/` — API clients and launcher service boundaries.
-- `assets/branding/` — app branding assets.
+- lib/main.dart — responsive launcher UI and current feature screens.
+- lib/core/models/ — typed launcher data models.
+- lib/core/storage/ — local profile persistence.
+- lib/core/services/ — Modrinth installation and Mojang version metadata services.
+- assets/branding/ — app branding assets.
+- test/ — unit tests for metadata parsing and core logic.
 
 ## Native platform plan
 
-- Android: Kotlin platform integration under `android/app/src/main/kotlin/`.
-- Windows: Windows runner integration under `windows/runner/`.
+- Android: Kotlin platform integration under android/app/src/main/kotlin/.
+- Windows: Windows runner integration under windows/runner/.
 - Minecraft runtime: Java executable/runtime management plus platform-specific process handling.
 
-## Important status
+## Current implementation status
 
-The instance repository and Modrinth API client are foundations; the current
-screen has not yet been refactored to use them. The game-launch interface is
-only a contract. It does not launch Minecraft.
+- Instance model and local JSON repository are implemented.
+- Modrinth search and .mrpack client-file installation are implemented.
+- Archive paths are validated and downloaded files are SHA-1 checked.
+- Mojang version manifest and per-version metadata parsing are implemented.
+- Metadata exposes client JAR, asset index, libraries, launch main class, and required Java major version.
+- Unit tests cover manifest filtering and metadata parsing.
+- The actual game launch interface remains a placeholder. Minecraft is not playable yet.
 
-Next implementation stages:
+## Next implementation stages
 
-1. Connect the Instances UI to `InstanceRepository`.
-2. Parse Modrinth `.mrpack` archives and validate manifest paths and hashes.
-3. Download required pack files and apply overrides safely.
-4. Build version/library/asset installation services.
-5. Add Microsoft account authentication.
-6. Implement Android and Windows Java process launch backends.
+1. Connect the Instances UI to persistent storage and installed modpack directories.
+2. Implement verified downloads for the Minecraft client JAR, libraries, and asset objects.
+3. Add loader-specific installation for Fabric, Forge, NeoForge, and Quilt.
+4. Add Microsoft account authentication.
+5. Implement Android and Windows Java process launch backends.

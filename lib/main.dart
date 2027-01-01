@@ -769,7 +769,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                     color: muted, fontSize: 9, letterSpacing: 1.4, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   Text(tab == 0 ? skins[selectedSkin] : capes[selectedCape],
-                    style: const TextStyle(fontSize: compact ? 16 : 20, fontWeight: FontWeight.bold)),
+                    style: TextStyle(fontSize: compact ? 16 : 20, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 5),
                   Text(tab == 0 ? 'Selected skin' : 'Selected cape',
                     style: const TextStyle(color: muted, fontSize: 11)),

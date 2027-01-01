@@ -46,8 +46,7 @@ class _LauncherShellState extends State<LauncherShell> {
     _Destination('Home', Icons.home_rounded),
     _Destination('Instances', Icons.widgets_rounded),
     _Destination('Mods', Icons.extension_rounded),
-    _Destination('Skins', Icons.face_retouching_natural_rounded),
-    _Destination('Capes', Icons.dry_cleaning_rounded),
+    _Destination('Wardrobe', Icons.checkroom_rounded),
     _Destination('Store', Icons.storefront_rounded),
     _Destination('Profile', Icons.person_rounded),
     _Destination('News', Icons.newspaper_rounded),
@@ -70,7 +69,7 @@ class _LauncherShellState extends State<LauncherShell> {
             Expanded(
               child: Column(
                 children: [
-                  _TopBar(onSettings: () => setState(() => selected = 8)),
+                  _TopBar(onSettings: () => setState(() => selected = 7)),
                   Expanded(
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 220),
@@ -78,7 +77,9 @@ class _LauncherShellState extends State<LauncherShell> {
                           ? const HomeScreen(key: ValueKey('home'))
                           : selected == 1
                               ? const InstancesScreen(key: ValueKey('instances'))
-                              : SectionScreen(
+                              : selected == 3
+                                  ? const WardrobeScreen(key: ValueKey('wardrobe'))
+                                  : SectionScreen(
                               key: ValueKey(selected),
                               title: destinations[selected].label,
                               icon: destinations[selected].icon,
@@ -95,7 +96,7 @@ class _LauncherShellState extends State<LauncherShell> {
             : NavigationBar(
                 backgroundColor: panel,
                 indicatorColor: ice.withValues(alpha: 0.16),
-                selectedIndex: selected > 4 ? 0 : selected,
+                selectedIndex: selected > 3 ? 0 : selected,
                 onDestinationSelected: (i) {
                   if (i == 4) {
                     showModalBottomSheet<void>(
@@ -127,7 +128,7 @@ class _LauncherShellState extends State<LauncherShell> {
                   NavigationDestination(icon: Icon(Icons.home_rounded), label: 'Home'),
                   NavigationDestination(icon: Icon(Icons.widgets_rounded), label: 'Instances'),
                   NavigationDestination(icon: Icon(Icons.extension_rounded), label: 'Mods'),
-                  NavigationDestination(icon: Icon(Icons.face_rounded), label: 'Skins'),
+                  NavigationDestination(icon: Icon(Icons.checkroom_rounded), label: 'Wardrobe'),
                   NavigationDestination(icon: Icon(Icons.menu_rounded), label: 'More'),
                 ],
               ),
@@ -707,6 +708,201 @@ class _InstanceTile extends StatelessWidget {
           tooltip: 'Launch (preview)',
           icon: const Icon(Icons.play_circle_fill_rounded, color: ice, size: 30),
         ),
+      ]),
+    );
+  }
+}
+
+
+class WardrobeScreen extends StatefulWidget {
+  const WardrobeScreen({super.key});
+
+  @override
+  State<WardrobeScreen> createState() => _WardrobeScreenState();
+}
+
+class _WardrobeScreenState extends State<WardrobeScreen> {
+  int tab = 0;
+  int selectedSkin = 0;
+  int selectedCape = 0;
+
+  static const skins = ['Snow Explorer', 'Frost Knight', 'Aurora'];
+  static const capes = ['Snowfall', 'Ice Wings', 'Aurora Cape'];
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.of(context).size.width < 650;
+    final items = tab == 0 ? skins : capes;
+    final selectedItem = tab == 0 ? selectedSkin : selectedCape;
+    return SingleChildScrollView(
+      padding: EdgeInsets.all(compact ? 16 : 28),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1080),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('CUSTOMIZE YOUR LOOK', style: TextStyle(
+              color: ice, fontSize: 10, letterSpacing: 1.8, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            const Text('Wardrobe', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            const Text('Manage your Minecraft skins and capes in one place.',
+              style: TextStyle(color: muted, fontSize: 13)),
+            const SizedBox(height: 22),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: panel, borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFF263A53))),
+              child: Row(children: [
+                Container(
+                  width: compact ? 92 : 126, height: compact ? 124 : 158,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft, end: Alignment.bottomRight,
+                      colors: [Color(0xFF183D5A), Color(0xFF111C2E)]),
+                    borderRadius: BorderRadius.circular(15)),
+                  child: Center(child: _PixelCharacter(cape: tab == 1 || selectedCape > 0)),
+                ),
+                const SizedBox(width: 18),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('PLAYER PREVIEW', style: TextStyle(
+                    color: muted, fontSize: 9, letterSpacing: 1.4, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  Text(tab == 0 ? skins[selectedSkin] : capes[selectedCape],
+                    style: const TextStyle(fontSize: compact ? 16 : 20, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 5),
+                  Text(tab == 0 ? 'Selected skin' : 'Selected cape',
+                    style: const TextStyle(color: muted, fontSize: 11)),
+                  const SizedBox(height: 13),
+                  FilledButton.icon(
+                    onPressed: () => _showNotice(context,
+                      'Equipping will work after Minecraft account and cosmetics sync are connected.'),
+                    icon: const Icon(Icons.check_rounded, size: 17),
+                    label: const Text('Equip'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: ice, foregroundColor: const Color(0xFF07111E)),
+                  ),
+                ])),
+              ]),
+            ),
+            const SizedBox(height: 20),
+            SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(value: 0, label: Text('Skins'), icon: Icon(Icons.face_rounded)),
+                ButtonSegment(value: 1, label: Text('Capes'), icon: Icon(Icons.dry_cleaning_rounded)),
+              ],
+              selected: {tab},
+              onSelectionChanged: (value) => setState(() => tab = value.first),
+              style: SegmentedButton.styleFrom(
+                foregroundColor: muted, selectedForegroundColor: ice,
+                selectedBackgroundColor: ice.withValues(alpha: 0.13)),
+            ),
+            const SizedBox(height: 16),
+            Wrap(spacing: 12, runSpacing: 12, children: [
+              for (var i = 0; i < items.length; i++)
+                _WardrobeItem(
+                  title: items[i],
+                  icon: tab == 0 ? Icons.face_rounded : Icons.dry_cleaning_rounded,
+                  selected: selectedItem == i,
+                  onTap: () => setState(() {
+                    if (tab == 0) {
+                      selectedSkin = i;
+                    } else {
+                      selectedCape = i;
+                    }
+                  }),
+                ),
+            ]),
+            const SizedBox(height: 18),
+            OutlinedButton.icon(
+              onPressed: () => _showNotice(context,
+                tab == 0 ? 'Skin import will be added with file picker support.' :
+                'Cape selection and account sync will be added in a future milestone.'),
+              icon: const Icon(Icons.add_rounded),
+              label: Text(tab == 0 ? 'Import skin' : 'Add cape'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: ice, side: const BorderSide(color: Color(0xFF315879)),
+                padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 14)),
+            ),
+            const SizedBox(height: 14),
+            const Text('Preview items are sample cosmetics. Account sync, skin upload and cape ownership checks are not connected yet.',
+              style: TextStyle(color: muted, fontSize: 11)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _WardrobeItem extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+  const _WardrobeItem({
+    required this.title, required this.icon, required this.selected, required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        width: 154,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: selected ? ice.withValues(alpha: 0.1) : panel,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: selected ? ice : const Color(0xFF263A53))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(
+            height: 72, width: double.infinity,
+            decoration: BoxDecoration(
+              color: const Color(0xFF1A2D43), borderRadius: BorderRadius.circular(10)),
+            child: Icon(icon, color: selected ? ice : muted, size: 34),
+          ),
+          const SizedBox(height: 10),
+          Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          Text(selected ? 'Selected' : 'Tap to preview',
+            style: TextStyle(color: selected ? ice : muted, fontSize: 10)),
+        ]),
+      ),
+    );
+  }
+}
+
+class _PixelCharacter extends StatelessWidget {
+  final bool cape;
+  const _PixelCharacter({required this.cape});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 66, height: 112,
+      child: Stack(alignment: Alignment.topCenter, children: [
+        if (cape)
+          Positioned(top: 42, child: Container(
+            width: 42, height: 59,
+            decoration: BoxDecoration(
+              color: const Color(0xFF338EC7),
+              border: Border.all(color: const Color(0xFF8ADFFF), width: 2))),
+        Positioned(top: 0, child: Container(
+          width: 38, height: 38,
+          decoration: BoxDecoration(
+            color: const Color(0xFFE2B58D),
+            border: Border.all(color: const Color(0xFF17263B), width: 2)),
+          child: const Icon(Icons.face_6_rounded, color: Color(0xFF263A53), size: 28))),
+        Positioned(top: 39, child: Container(
+          width: 42, height: 43,
+          decoration: BoxDecoration(
+            color: const Color(0xFF69D8FF),
+            border: Border.all(color: const Color(0xFF17263B), width: 2)))),
+        Positioned(top: 82, left: 10, child: Container(
+          width: 17, height: 27, color: const Color(0xFF334D6A))),
+        Positioned(top: 82, right: 10, child: Container(
+          width: 17, height: 27, color: const Color(0xFF334D6A))),
       ]),
     );
   }

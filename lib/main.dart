@@ -919,9 +919,329 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
   int tab = 0;
   int selectedSkin = 0;
   int selectedCape = 0;
+  String? usernameSkinUuid;
+  String? usernameSkinName;
 
   static const skins = ['Snow Explorer', 'Frost Knight', 'Aurora'];
   static const capes = ['Snowfall', 'Ice Wings', 'Aurora Cape'];
+
+  Future<void> _lookupUsernameSkin() async {
+    final controller = TextEditingController();
+    String? error;
+    bool loading = false;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, refreshDialog) => AlertDialog(
+          backgroundColor: panel,
+          title: const Text('Skins from username'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Enter a Minecraft Java username to preview its current skin.',
+                style: TextStyle(color: muted, fontSize: 12)),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                maxLength: 16,
+                textCapitalization: TextCapitalization.none,
+                decoration: const InputDecoration(
+                  labelText: 'Minecraft username', hintText: 'Notch', counterText: '',
+                ),
+              ),
+              if (error != null) ...[
+                const SizedBox(height: 8),
+                Text(error!, style: const TextStyle(color: Color(0xFFFF9B9B), fontSize: 12)),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: loading ? null : () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: loading ? null : () async {
+                final username = controller.text.trim();
+                if (!RegExp(r'^[A-Za-z0-9_]{3,16}
+  @override
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.of(context).size.width < 650;
+    final items = tab == 0 ? skins : capes;
+    final selectedItem = tab == 0 ? selectedSkin : selectedCape;
+    return SingleChildScrollView(
+      padding: EdgeInsets.all(compact ? 16 : 28),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1080),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('CUSTOMIZE YOUR LOOK', style: TextStyle(
+              color: ice, fontSize: 10, letterSpacing: 1.8, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            const Text('Wardrobe', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            const Text('Manage your Minecraft skins and capes in one place.',
+              style: TextStyle(color: muted, fontSize: 13)),
+            const SizedBox(height: 22),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: panel, borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFF263A53))),
+              child: Row(children: [
+                Container(
+                  width: compact ? 92 : 126, height: compact ? 124 : 158,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft, end: Alignment.bottomRight,
+                      colors: [Color(0xFF183D5A), Color(0xFF111C2E)]),
+                    borderRadius: BorderRadius.circular(15)),
+                  child: Center(
+                    child: tab == 0 && usernameSkinUuid != null
+                        ? Image.network(
+                            'https://crafatar.com/renders/body/' + usernameSkinUuid! + '?overlay',
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, color: muted, size: 38),
+                          )
+                        : _PixelCharacter(cape: tab == 1 || selectedCape > 0),
+                  ),
+                ),
+                const SizedBox(width: 18),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('PLAYER PREVIEW', style: TextStyle(
+                    color: muted, fontSize: 9, letterSpacing: 1.4, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  Text(tab == 0 ? (usernameSkinName ?? skins[selectedSkin]) : capes[selectedCape],
+                    style: TextStyle(fontSize: compact ? 16 : 20, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 5),
+                  Text(tab == 0 ? (usernameSkinName != null ? 'Skin from username' : 'Selected skin') : 'Selected cape',
+                    style: const TextStyle(color: muted, fontSize: 11)),
+                  const SizedBox(height: 13),
+                  FilledButton.icon(
+                    onPressed: () => _showNotice(context,
+                      'Equipping will work after Minecraft account and cosmetics sync are connected.'),
+                    icon: const Icon(Icons.check_rounded, size: 17),
+                    label: const Text('Equip'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: ice, foregroundColor: const Color(0xFF07111E)),
+                  ),
+                ])),
+              ]),
+            ),
+            const SizedBox(height: 20),
+            SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(value: 0, label: Text('Skins'), icon: Icon(Icons.face_rounded)),
+                ButtonSegment(value: 1, label: Text('Capes'), icon: Icon(Icons.dry_cleaning_rounded)),
+              ],
+              selected: {tab},
+              onSelectionChanged: (value) => setState(() => tab = value.first),
+              style: SegmentedButton.styleFrom(
+                foregroundColor: muted, selectedForegroundColor: ice,
+                selectedBackgroundColor: ice.withValues(alpha: 0.13)),
+            ),
+            const SizedBox(height: 16),
+            Wrap(spacing: 12, runSpacing: 12, children: [
+              for (var i = 0; i < items.length; i++)
+                _WardrobeItem(
+                  title: items[i],
+                  icon: tab == 0 ? Icons.face_rounded : Icons.dry_cleaning_rounded,
+                  selected: selectedItem == i,
+                  onTap: () => setState(() {
+                    if (tab == 0) {
+                      selectedSkin = i;
+                    } else {
+                      selectedCape = i;
+                    }
+                  }),
+                ),
+            ]),
+            const SizedBox(height: 18),
+            if (tab == 0) ...[
+              OutlinedButton.icon(
+                onPressed: _lookupUsernameSkin,
+                icon: const Icon(Icons.person_search_rounded),
+                label: const Text('Skins from username'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: ice,
+                  side: const BorderSide(color: Color(0xFF315879)),
+                  padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 14)),
+              ),
+              const SizedBox(height: 10),
+            ],
+            OutlinedButton.icon(
+              onPressed: () => _showNotice(context,
+                tab == 0 ? 'Skin import will be added with file picker support.' :
+                'Cape selection and account sync will be added in a future milestone.'),
+              icon: const Icon(Icons.add_rounded),
+              label: Text(tab == 0 ? 'Import skin' : 'Add cape'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: ice, side: const BorderSide(color: Color(0xFF315879)),
+                padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 14)),
+            ),
+            const SizedBox(height: 14),
+            const Text('Username lookup previews public Minecraft Java skins only. Equipping and account skin changes are not connected yet.',
+              style: TextStyle(color: muted, fontSize: 11)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+).hasMatch(username)) {
+                  refreshDialog(() => error = 'Enter a valid 3–16 character Java username.');
+                  return;
+                }
+                refreshDialog(() { loading = true; error = null; });
+                try {
+                  final uri = Uri.https('api.mojang.com', '/users/profiles/minecraft/' + username);
+                  final response = await http.get(uri, headers: {
+                    'User-Agent': 'SnowyClient/0.1.0 (https://github.com/revengopb/SnowyClient)',
+                  }).timeout(const Duration(seconds: 20));
+                  if (response.statusCode == 404) {
+                    throw Exception('No Minecraft Java profile found for that username.');
+                  }
+                  if (response.statusCode != 200) {
+                    throw Exception('Profile lookup failed (HTTP ' + response.statusCode.toString() + ').');
+                  }
+                  final profile = jsonDecode(response.body) as Map<String, dynamic>;
+                  final uuid = profile['id'] as String?;
+                  if (uuid == null || !RegExp(r'^[a-fA-F0-9]{32}
+  @override
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.of(context).size.width < 650;
+    final items = tab == 0 ? skins : capes;
+    final selectedItem = tab == 0 ? selectedSkin : selectedCape;
+    return SingleChildScrollView(
+      padding: EdgeInsets.all(compact ? 16 : 28),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1080),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('CUSTOMIZE YOUR LOOK', style: TextStyle(
+              color: ice, fontSize: 10, letterSpacing: 1.8, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            const Text('Wardrobe', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            const Text('Manage your Minecraft skins and capes in one place.',
+              style: TextStyle(color: muted, fontSize: 13)),
+            const SizedBox(height: 22),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: panel, borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFF263A53))),
+              child: Row(children: [
+                Container(
+                  width: compact ? 92 : 126, height: compact ? 124 : 158,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft, end: Alignment.bottomRight,
+                      colors: [Color(0xFF183D5A), Color(0xFF111C2E)]),
+                    borderRadius: BorderRadius.circular(15)),
+                  child: Center(child: _PixelCharacter(cape: tab == 1 || selectedCape > 0)),
+                ),
+                const SizedBox(width: 18),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('PLAYER PREVIEW', style: TextStyle(
+                    color: muted, fontSize: 9, letterSpacing: 1.4, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  Text(tab == 0 ? skins[selectedSkin] : capes[selectedCape],
+                    style: TextStyle(fontSize: compact ? 16 : 20, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 5),
+                  Text(tab == 0 ? 'Selected skin' : 'Selected cape',
+                    style: const TextStyle(color: muted, fontSize: 11)),
+                  const SizedBox(height: 13),
+                  FilledButton.icon(
+                    onPressed: () => _showNotice(context,
+                      'Equipping will work after Minecraft account and cosmetics sync are connected.'),
+                    icon: const Icon(Icons.check_rounded, size: 17),
+                    label: const Text('Equip'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: ice, foregroundColor: const Color(0xFF07111E)),
+                  ),
+                ])),
+              ]),
+            ),
+            const SizedBox(height: 20),
+            SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(value: 0, label: Text('Skins'), icon: Icon(Icons.face_rounded)),
+                ButtonSegment(value: 1, label: Text('Capes'), icon: Icon(Icons.dry_cleaning_rounded)),
+              ],
+              selected: {tab},
+              onSelectionChanged: (value) => setState(() => tab = value.first),
+              style: SegmentedButton.styleFrom(
+                foregroundColor: muted, selectedForegroundColor: ice,
+                selectedBackgroundColor: ice.withValues(alpha: 0.13)),
+            ),
+            const SizedBox(height: 16),
+            Wrap(spacing: 12, runSpacing: 12, children: [
+              for (var i = 0; i < items.length; i++)
+                _WardrobeItem(
+                  title: items[i],
+                  icon: tab == 0 ? Icons.face_rounded : Icons.dry_cleaning_rounded,
+                  selected: selectedItem == i,
+                  onTap: () => setState(() {
+                    if (tab == 0) {
+                      selectedSkin = i;
+                    } else {
+                      selectedCape = i;
+                    }
+                  }),
+                ),
+            ]),
+            const SizedBox(height: 18),
+            OutlinedButton.icon(
+              onPressed: () => _showNotice(context,
+                tab == 0 ? 'Skin import will be added with file picker support.' :
+                'Cape selection and account sync will be added in a future milestone.'),
+              icon: const Icon(Icons.add_rounded),
+              label: Text(tab == 0 ? 'Import skin' : 'Add cape'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: ice, side: const BorderSide(color: Color(0xFF315879)),
+                padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 14)),
+            ),
+            const SizedBox(height: 14),
+            const Text('Preview items are sample cosmetics. Account sync, skin upload and cape ownership checks are not connected yet.',
+              style: TextStyle(color: muted, fontSize: 11)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+).hasMatch(uuid)) {
+                    throw const FormatException('Mojang returned an invalid profile ID.');
+                  }
+                  if (!mounted) return;
+                  setState(() {
+                    usernameSkinUuid = uuid;
+                    usernameSkinName = profile['name'] as String? ?? username;
+                    tab = 0;
+                  });
+                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                } catch (e) {
+                  refreshDialog(() {
+                    loading = false;
+                    error = e.toString().replaceFirst('Exception: ', '');
+                  });
+                }
+              },
+              child: loading
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text('Find skin'),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -94,7 +94,33 @@ class _LauncherShellState extends State<LauncherShell> {
                 backgroundColor: panel,
                 indicatorColor: ice.withValues(alpha: 0.16),
                 selectedIndex: selected > 4 ? 0 : selected,
-                onDestinationSelected: (i) => setState(() => selected = i),
+                onDestinationSelected: (i) {
+                  if (i == 4) {
+                    showModalBottomSheet<void>(
+                      context: context,
+                      backgroundColor: panel,
+                      builder: (sheetContext) => SafeArea(
+                        child: ListView(
+                          shrinkWrap: true,
+                          padding: const EdgeInsets.all(12),
+                          children: [
+                            for (var index = 4; index < destinations.length; index++)
+                              ListTile(
+                                leading: Icon(destinations[index].icon, color: ice),
+                                title: Text(destinations[index].label),
+                                onTap: () {
+                                  Navigator.pop(sheetContext);
+                                  setState(() => selected = index);
+                                },
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  } else {
+                    setState(() => selected = i);
+                  }
+                },
                 destinations: const [
                   NavigationDestination(icon: Icon(Icons.home_rounded), label: 'Home'),
                   NavigationDestination(icon: Icon(Icons.widgets_rounded), label: 'Instances'),

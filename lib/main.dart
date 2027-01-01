@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
+import 'core/models/launcher_instance.dart';
+import 'core/storage/instance_repository.dart';
+
 final ValueNotifier<Color> snowyAccent = ValueNotifier<Color>(const Color(0xFF69D8FF));
 final ValueNotifier<String> snowyThemeName = ValueNotifier<String>('Midnight Ice');
 
@@ -655,13 +658,6 @@ void _showNotice(BuildContext context, String message) {
 }
 
 
-class _Instance {
-  final String name;
-  final String version;
-  final String loader;
-  const _Instance(this.name, this.version, this.loader);
-}
-
 class InstancesScreen extends StatefulWidget {
   const InstancesScreen({super.key});
 
@@ -670,95 +666,43 @@ class InstancesScreen extends StatefulWidget {
 }
 
 class _InstancesScreenState extends State<InstancesScreen> {
+  final InstanceRepository _repository = InstanceRepository();
+  final List<LauncherInstance> instances = [];
   String filter = 'All';
-  final List<_Instance> instances = [
-    const _Instance('Vanilla Survival', '1.21.11', 'Vanilla'),
-    const _Instance('Fabric Performance', '1.21.11', 'Fabric'),
-    const _Instance('Forge Adventure', '1.20.1', 'Forge'),
-    const _Instance('NeoForge Test', '1.21.4', 'NeoForge'),
-  ];
+  bool loading = true;
+  String? storageError;
 
   @override
-  Widget build(BuildContext context) {
-    final visible = instances.where((item) => filter == 'All' || item.loader == filter).toList();
-    return LayoutBuilder(builder: (context, constraints) {
-      final compact = constraints.maxWidth < 650;
-      return SingleChildScrollView(
-        padding: EdgeInsets.all(compact ? 16 : 28),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1080),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('YOUR GAME PROFILES', style: TextStyle(
-                color: ice, fontSize: 10, letterSpacing: 1.8, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              const Text('Instances', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 6),
-              const Text('Keep different Minecraft versions and mod loaders separate.',
-                style: TextStyle(color: muted, fontSize: 13)),
-              const SizedBox(height: 14),
-              OutlinedButton.icon(
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => const ModpacksScreen())),
-                icon: const Icon(Icons.inventory_2_outlined),
-                label: const Text('Browse Modrinth modpacks'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: ice, side: const BorderSide(color: Color(0xFF315879)),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13)),
-              ),
-              const SizedBox(height: 20),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final item in ['All', 'Vanilla', 'Fabric', 'Forge', 'NeoForge'])
-                  ChoiceChip(
-                    label: Text(item),
-                    selected: filter == item,
-                    onSelected: (_) => setState(() => filter = item),
-                    selectedColor: ice.withValues(alpha: 0.2),
-                    side: BorderSide(color: filter == item ? ice : const Color(0xFF2A405A)),
-                    labelStyle: TextStyle(color: filter == item ? ice : muted, fontSize: 12),
-                  ),
-              ]),
-              const SizedBox(height: 16),
-              for (final instance in visible) ...[
-                _InstanceTile(
-                  instance: instance,
-                  onLaunch: () => _showNotice(context,
-                    'Game launching is not connected yet. This is an instance UI preview.'),
-                ),
-                const SizedBox(height: 10),
-              ],
-              if (visible.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(28),
-                  child: Center(child: Text('No instances in this category.', style: TextStyle(color: muted))),
-                ),
-              const SizedBox(height: 14),
-              SizedBox(
-                width: compact ? double.infinity : 260,
-                child: FilledButton.icon(
-                  onPressed: _createInstance,
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('Create instance'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: ice, foregroundColor: const Color(0xFF07111E),
-                    padding: const EdgeInsets.symmetric(vertical: 15)),
-                ),
-              ),
-              const SizedBox(height: 18),
-              const Text('Note: listed profiles are sample UI data. Installation and launching are next milestones.',
-                style: TextStyle(color: muted, fontSize: 11)),
-            ]),
-          ),
-        ),
-      );
-    });
+  void initState() {
+    super.initState();
+    _loadInstances();
+  }
+
+  Future<void> _loadInstances() async {
+    try {
+      final saved = await _repository.loadAll();
+      if (!mounted) return;
+      setState(() {
+        instances
+          ..clear()
+          ..addAll(saved);
+        loading = false;
+        storageError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        loading = false;
+        storageError = 'Could not read saved instances: $error';
+      });
+    }
   }
 
   Future<void> _createInstance() async {
     final nameController = TextEditingController();
     String version = '1.21.11';
     String loader = 'Vanilla';
-    final result = await showDialog<_Instance>(
+    final result = await showDialog<LauncherInstance>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
@@ -791,7 +735,14 @@ class _InstancesScreenState extends State<InstancesScreen> {
             FilledButton(
               onPressed: () {
                 final name = nameController.text.trim();
-                if (name.isNotEmpty) Navigator.pop(dialogContext, _Instance(name, version, loader));
+                if (name.isEmpty) return;
+                Navigator.pop(dialogContext, LauncherInstance(
+                  id: DateTime.now().microsecondsSinceEpoch.toString(),
+                  name: name,
+                  minecraftVersion: version,
+                  loader: loader,
+                  createdAt: DateTime.now(),
+                ));
               },
               child: const Text('Add'),
             ),
@@ -800,17 +751,125 @@ class _InstancesScreenState extends State<InstancesScreen> {
       ),
     );
     nameController.dispose();
-    if (result != null && mounted) {
-      setState(() => instances.add(result));
-      _showNotice(context, 'Instance added to this preview session.');
+    if (result == null || !mounted) return;
+    try {
+      await _repository.upsert(result);
+      if (!mounted) return;
+      setState(() {
+        instances.removeWhere((item) => item.id == result.id);
+        instances.add(result);
+        storageError = null;
+      });
+      _showNotice(context, 'Instance saved on this device.');
+    } catch (error) {
+      if (mounted) _showNotice(context, 'Could not save instance: $error');
     }
+  }
+
+  Future<void> _deleteInstance(LauncherInstance instance) async {
+    try {
+      await _repository.delete(instance.id);
+      if (!mounted) return;
+      setState(() => instances.removeWhere((item) => item.id == instance.id));
+      _showNotice(context, 'Instance removed.');
+    } catch (error) {
+      if (mounted) _showNotice(context, 'Could not remove instance: $error');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = instances.where((item) => filter == 'All' || item.loader == filter).toList();
+    return LayoutBuilder(builder: (context, constraints) {
+      final compact = constraints.maxWidth < 650;
+      return SingleChildScrollView(
+        padding: EdgeInsets.all(compact ? 16 : 28),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1080),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('YOUR GAME PROFILES', style: TextStyle(
+                color: ice, fontSize: 10, letterSpacing: 1.8, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              const Text('Instances', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              const Text('Your profiles are saved locally on this device.',
+                style: TextStyle(color: muted, fontSize: 13)),
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const ModpacksScreen())),
+                icon: const Icon(Icons.inventory_2_outlined),
+                label: const Text('Browse Modrinth modpacks'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: ice, side: const BorderSide(color: Color(0xFF315879)),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13)),
+              ),
+              const SizedBox(height: 20),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final item in ['All', 'Vanilla', 'Fabric', 'Forge', 'NeoForge'])
+                  ChoiceChip(
+                    label: Text(item),
+                    selected: filter == item,
+                    onSelected: (_) => setState(() => filter = item),
+                    selectedColor: ice.withValues(alpha: 0.2),
+                    side: BorderSide(color: filter == item ? ice : const Color(0xFF2A405A)),
+                    labelStyle: TextStyle(color: filter == item ? ice : muted, fontSize: 12),
+                  ),
+              ]),
+              const SizedBox(height: 16),
+              if (loading)
+                const Center(child: Padding(
+                  padding: EdgeInsets.all(28),
+                  child: CircularProgressIndicator(),
+                ))
+              else if (storageError != null)
+                Text(storageError!, style: const TextStyle(color: Colors.orangeAccent))
+              else ...[
+                for (final instance in visible) ...[
+                  _InstanceTile(
+                    instance: instance,
+                    onLaunch: () => _showNotice(context,
+                      'This profile is saved. Minecraft installation and launching are not connected yet.'),
+                    onDelete: () => _deleteInstance(instance),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                if (visible.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(28),
+                    child: Center(child: Text('No saved instances yet. Create your first profile.',
+                      textAlign: TextAlign.center, style: TextStyle(color: muted))),
+                  ),
+              ],
+              const SizedBox(height: 14),
+              SizedBox(
+                width: compact ? double.infinity : 260,
+                child: FilledButton.icon(
+                  onPressed: loading ? null : _createInstance,
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Create instance'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: ice, foregroundColor: const Color(0xFF07111E),
+                    padding: const EdgeInsets.symmetric(vertical: 15)),
+                ),
+              ),
+              const SizedBox(height: 18),
+              const Text('Profiles are stored locally. Game files, loader installation and launching are separate upcoming steps.',
+                style: TextStyle(color: muted, fontSize: 11)),
+            ]),
+          ),
+        ),
+      );
+    });
   }
 }
 
 class _InstanceTile extends StatelessWidget {
-  final _Instance instance;
+  final LauncherInstance instance;
   final VoidCallback onLaunch;
-  const _InstanceTile({required this.instance, required this.onLaunch});
+  final VoidCallback onDelete;
+  const _InstanceTile({required this.instance, required this.onLaunch, required this.onDelete});
 
   @override
   Widget build(BuildContext context) {
@@ -829,9 +888,14 @@ class _InstanceTile extends StatelessWidget {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(instance.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
           const SizedBox(height: 4),
-          Text('${instance.loader} • Minecraft ${instance.version}',
+          Text('${instance.loader} • Minecraft ${instance.minecraftVersion}',
             style: const TextStyle(color: muted, fontSize: 11)),
         ])),
+        IconButton(
+          onPressed: onDelete,
+          tooltip: 'Delete profile',
+          icon: const Icon(Icons.delete_outline_rounded, color: muted, size: 21),
+        ),
         IconButton(
           onPressed: onLaunch,
           tooltip: 'Launch (preview)',

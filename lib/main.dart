@@ -1,4 +1,9 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 
 void main() => runApp(const SnowyClientApp());
 
@@ -577,6 +582,16 @@ class _InstancesScreenState extends State<InstancesScreen> {
               const SizedBox(height: 6),
               const Text('Keep different Minecraft versions and mod loaders separate.',
                 style: TextStyle(color: muted, fontSize: 13)),
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const ModpacksScreen())),
+                icon: const Icon(Icons.inventory_2_outlined),
+                label: const Text('Browse Modrinth modpacks'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: ice, side: const BorderSide(color: Color(0xFF315879)),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13)),
+              ),
               const SizedBox(height: 20),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final item in ['All', 'Vanilla', 'Fabric', 'Forge', 'NeoForge'])
@@ -903,6 +918,318 @@ class _PixelCharacter extends StatelessWidget {
           width: 17, height: 27, color: const Color(0xFF334D6A))),
         Positioned(top: 82, right: 10, child: Container(
           width: 17, height: 27, color: const Color(0xFF334D6A))),
+      ]),
+    );
+  }
+}
+
+
+class _ModrinthPack {
+  final String id;
+  final String title;
+  final String description;
+  final String author;
+  final String? iconUrl;
+  final int downloads;
+
+  const _ModrinthPack({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.author,
+    required this.iconUrl,
+    required this.downloads,
+  });
+
+  factory _ModrinthPack.fromJson(Map<String, dynamic> json) => _ModrinthPack(
+    id: json['project_id'] as String? ?? '',
+    title: json['title'] as String? ?? 'Untitled modpack',
+    description: json['description'] as String? ?? '',
+    author: json['author'] as String? ?? 'Unknown author',
+    iconUrl: json['icon_url'] as String?,
+    downloads: json['downloads'] as int? ?? 0,
+  );
+}
+
+class ModpacksScreen extends StatefulWidget {
+  const ModpacksScreen({super.key});
+
+  @override
+  State<ModpacksScreen> createState() => _ModpacksScreenState();
+}
+
+class _ModpacksScreenState extends State<ModpacksScreen> {
+  final TextEditingController searchController = TextEditingController();
+  List<_ModrinthPack> results = [];
+  List<String> downloaded = [];
+  bool searching = false;
+  String? error;
+  String? downloadingId;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDownloaded();
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  Future<Directory> _packsDirectory() async {
+    final support = await getApplicationSupportDirectory();
+    final directory = Directory('${support.path}${Platform.pathSeparator}modpacks');
+    if (!await directory.exists()) await directory.create(recursive: true);
+    return directory;
+  }
+
+  Future<void> _loadDownloaded() async {
+    try {
+      final directory = await _packsDirectory();
+      final files = await directory.list().where((entry) => entry is File && entry.path.toLowerCase().endsWith('.mrpack')).toList();
+      if (!mounted) return;
+      setState(() => downloaded = files.map((entry) => entry.uri.pathSegments.last).toList());
+    } catch (_) {
+      // The download list can be refreshed when storage becomes available.
+    }
+  }
+
+  Future<void> _search() async {
+    final query = searchController.text.trim();
+    if (query.isEmpty) {
+      setState(() {
+        error = 'Enter a modpack name to search.';
+        results = [];
+      });
+      return;
+    }
+    setState(() {
+      searching = true;
+      error = null;
+      results = [];
+    });
+    try {
+      final uri = Uri.https('api.modrinth.com', '/v2/search', {
+        'query': query,
+        'limit': '20',
+        'facets': jsonEncode([['project_type:modpack']]),
+      });
+      final response = await http.get(uri, headers: {
+        'User-Agent': 'SnowyClient/0.1.0 (https://github.com/revengopb/SnowyClient)',
+      }).timeout(const Duration(seconds: 25));
+      if (response.statusCode != 200) {
+        throw Exception('Modrinth search returned HTTP ${response.statusCode}.');
+      }
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final hits = (body['hits'] as List<dynamic>? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(_ModrinthPack.fromJson)
+          .where((pack) => pack.id.isNotEmpty)
+          .toList();
+      if (!mounted) return;
+      setState(() => results = hits);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => error = 'Could not search Modrinth. Check your internet and try again. ($e)');
+    } finally {
+      if (mounted) setState(() => searching = false);
+    }
+  }
+
+  Future<void> _download(_ModrinthPack pack) async {
+    setState(() {
+      downloadingId = pack.id;
+      error = null;
+    });
+    try {
+      final versionsUri = Uri.https('api.modrinth.com', '/v2/project/${pack.id}/version');
+      final versionsResponse = await http.get(versionsUri, headers: {
+        'User-Agent': 'SnowyClient/0.1.0 (https://github.com/revengopb/SnowyClient)',
+      }).timeout(const Duration(seconds: 25));
+      if (versionsResponse.statusCode != 200) {
+        throw Exception('Could not get modpack versions (HTTP ${versionsResponse.statusCode}).');
+      }
+      final versions = jsonDecode(versionsResponse.body) as List<dynamic>;
+      Map<String, dynamic>? selectedFile;
+      for (final version in versions.whereType<Map<String, dynamic>>()) {
+        final files = (version['files'] as List<dynamic>? ?? []).whereType<Map<String, dynamic>>();
+        for (final file in files) {
+          final filename = file['filename'] as String? ?? '';
+          if (filename.toLowerCase().endsWith('.mrpack') && file['url'] is String) {
+            selectedFile = file;
+            break;
+          }
+        }
+        if (selectedFile != null) break;
+      }
+      if (selectedFile == null) {
+        throw Exception('No downloadable .mrpack file was found for this project.');
+      }
+      final fileUri = Uri.parse(selectedFile['url'] as String);
+      final fileResponse = await http.get(fileUri).timeout(const Duration(minutes: 3));
+      if (fileResponse.statusCode != 200) {
+        throw Exception('Modpack download failed (HTTP ${fileResponse.statusCode}).');
+      }
+      final directory = await _packsDirectory();
+      final safeName = (selectedFile['filename'] as String)
+          .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+      final output = File('${directory.path}${Platform.pathSeparator}$safeName');
+      await output.writeAsBytes(fileResponse.bodyBytes, flush: true);
+      await _loadDownloaded();
+      if (!mounted) return;
+      _showNotice(context, 'Downloaded ${pack.title}. The .mrpack file is saved in SnowyClient storage.');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => error = 'Download failed: $e');
+    } finally {
+      if (mounted) setState(() => downloadingId = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.of(context).size.width < 650;
+    return Scaffold(
+      backgroundColor: bg,
+      appBar: AppBar(
+        backgroundColor: bg,
+        title: const Text('Modrinth Modpacks', style: TextStyle(fontWeight: FontWeight.bold)),
+      ),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.all(compact ? 16 : 28),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 900),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('SEARCH MODPACKS', style: TextStyle(
+                color: ice, fontSize: 10, letterSpacing: 1.7, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 7),
+              const Text('Find a pack by name', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              const Text('Search Modrinth modpacks and download their .mrpack files.',
+                style: TextStyle(color: muted, fontSize: 12)),
+              const SizedBox(height: 18),
+              Row(children: [
+                Expanded(child: TextField(
+                  controller: searchController,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => _search(),
+                  decoration: InputDecoration(
+                    hintText: 'e.g. Better Minecraft',
+                    filled: true, fillColor: panel,
+                    prefixIcon: const Icon(Icons.search_rounded, color: muted),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(13),
+                      borderSide: const BorderSide(color: Color(0xFF2A405A))),
+                  ),
+                )),
+                const SizedBox(width: 9),
+                FilledButton(
+                  onPressed: searching ? null : _search,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: ice, foregroundColor: const Color(0xFF07111E),
+                    padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 17)),
+                  child: searching
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Text('Search'),
+                ),
+              ]),
+              if (error != null) ...[
+                const SizedBox(height: 14),
+                Text(error!, style: const TextStyle(color: Color(0xFFFF9B9B), fontSize: 12)),
+              ],
+              const SizedBox(height: 22),
+              Row(children: [
+                const Text('Search results', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                const Spacer(),
+                Text('${results.length} packs', style: const TextStyle(color: muted, fontSize: 11)),
+              ]),
+              const SizedBox(height: 12),
+              if (results.isEmpty && !searching)
+                Container(
+                  width: double.infinity, padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(14)),
+                  child: const Text('Search for a modpack to see results here.',
+                    style: TextStyle(color: muted, fontSize: 12)),
+                ),
+              for (final pack in results) ...[
+                _ModrinthPackTile(
+                  pack: pack,
+                  downloading: downloadingId == pack.id,
+                  onDownload: () => _download(pack),
+                ),
+                const SizedBox(height: 10),
+              ],
+              const SizedBox(height: 22),
+              const Text('Downloaded modpacks', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 10),
+              if (downloaded.isEmpty)
+                const Text('No modpacks downloaded yet.', style: TextStyle(color: muted, fontSize: 12)),
+              for (final name in downloaded)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.archive_rounded, color: ice),
+                  title: Text(name, style: const TextStyle(fontSize: 12)),
+                  subtitle: const Text('Saved in SnowyClient app storage',
+                    style: TextStyle(color: muted, fontSize: 10)),
+                ),
+              const SizedBox(height: 18),
+              const Text('Modrinth is the source of these projects. Downloaded .mrpack files are not installed as playable instances yet.',
+                style: TextStyle(color: muted, fontSize: 11)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ModrinthPackTile extends StatelessWidget {
+  final _ModrinthPack pack;
+  final bool downloading;
+  final VoidCallback onDownload;
+
+  const _ModrinthPackTile({
+    required this.pack, required this.downloading, required this.onDownload,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: panel, borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: const Color(0xFF263A53))),
+      child: Row(children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(11),
+          child: pack.iconUrl == null
+              ? Container(width: 52, height: 52, color: panelSoft,
+                  child: const Icon(Icons.inventory_2_rounded, color: ice))
+              : Image.network(pack.iconUrl!, width: 52, height: 52, fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(width: 52, height: 52,
+                    color: panelSoft, child: const Icon(Icons.inventory_2_rounded, color: ice))),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(pack.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          Text(pack.description, maxLines: 2, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: muted, fontSize: 10)),
+          const SizedBox(height: 5),
+          Text('by ${pack.author} • ${pack.downloads} downloads',
+            style: const TextStyle(color: muted, fontSize: 9)),
+        ])),
+        const SizedBox(width: 8),
+        IconButton(
+          tooltip: 'Download modpack',
+          onPressed: downloading ? null : onDownload,
+          icon: downloading
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: ice))
+              : const Icon(Icons.download_rounded, color: ice),
+        ),
       ]),
     );
   }

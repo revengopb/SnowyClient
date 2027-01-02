@@ -298,104 +298,271 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.of(context).size.width < 650;
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(compact ? 16 : 28),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1120),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('SNOWYCLIENT LOBBY', style: TextStyle(
-              color: ice, fontSize: 10, letterSpacing: 2, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 9),
-            Text('Ready for your next\nadventure?',
-              style: TextStyle(fontSize: compact ? 30 : 42, height: 1.08, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 22),
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.all(compact ? 20 : 30),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft, end: Alignment.bottomRight,
-                  colors: [Color(0xFF16466A), Color(0xFF102A48), Color(0xFF101A2D)]),
-                border: Border.all(color: const Color(0xFF39749A))),
-              child: Stack(children: [
-                Positioned(right: -8, top: -18,
-                  child: Icon(Icons.ac_unit_rounded, size: compact ? 112 : 170,
-                    color: ice.withValues(alpha: 0.10))),
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.circle, color: Color(0xFF8BE6FF), size: 8),
-                    SizedBox(width: 8),
-                    Text('SNOWYCLIENT • JAVA EDITION', style: TextStyle(
-                      color: Color(0xFFBCEBFF), fontSize: 10, letterSpacing: 1.2,
-                      fontWeight: FontWeight.bold)),
-                  ]),
-                  const SizedBox(height: 18),
-                  Text('Choose your\nway to play.',
-                    style: TextStyle(fontSize: compact ? 25 : 34, height: 1.1,
-                      fontWeight: FontWeight.w900)),
-                  const SizedBox(height: 8),
-                  const Text('Your Minecraft adventures start here.',
-                    style: TextStyle(color: Color(0xFFB9D1E5), fontSize: 13)),
-                ]),
-              ]),
-            ),
-            const SizedBox(height: 22),
-            Text('PLAY', style: TextStyle(color: muted, fontSize: 10,
-              letterSpacing: 1.8, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            LayoutBuilder(builder: (context, constraints) {
-              final columns = constraints.maxWidth > 760 ? 3 : (constraints.maxWidth > 460 ? 2 : 1);
-              return GridView.count(
-                crossAxisCount: columns,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: columns == 1 ? 3.0 : 1.65,
-                children: [
-                  _LobbyActionCard(
-                    icon: Icons.public_rounded,
-                    title: 'Singleplayer',
-                    subtitle: 'Play your installed instances',
-                    onTap: onInstances,
-                    primary: true,
+    final compact = MediaQuery.of(context).size.width < 760;
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF142C45), Color(0xFF091525), Color(0xFF070D18)],
+        ),
+      ),
+      child: Stack(
+        children: [
+          const Positioned.fill(child: _SnowfallBackdrop()),
+          SafeArea(
+            child: LayoutBuilder(builder: (context, bounds) {
+              final narrow = bounds.maxWidth < 760;
+              return SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(narrow ? 14 : 28, 14, narrow ? 14 : 28, 24),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: bounds.maxHeight - 38),
+                  child: Column(
+                    children: [
+                      Row(children: [
+                        const _SnowMark(),
+                        const SizedBox(width: 10),
+                        const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('SNOWYCLIENT', style: TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+                          Text('FROST BYTE EDITION', style: TextStyle(
+                            color: ice, fontSize: 9, letterSpacing: 1.7, fontWeight: FontWeight.bold)),
+                        ]),
+                        const Spacer(),
+                        const Icon(Icons.circle, color: Color(0xFFFFC66D), size: 8),
+                        const SizedBox(width: 7),
+                        const Text('GUEST', style: TextStyle(
+                          color: muted, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.bold)),
+                      ]),
+                      SizedBox(height: narrow ? 24 : 42),
+                      if (narrow)
+                        Column(children: [
+                          _LobbyProfileCard(compact: true),
+                          const SizedBox(height: 18),
+                          _LobbyPlayPanel(onPlay: onInstances, compact: true),
+                          const SizedBox(height: 18),
+                          _LobbyModeList(compact: true),
+                        ])
+                      else
+                        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                          SizedBox(width: 190, child: _LobbyModeList(compact: false)),
+                          const SizedBox(width: 20),
+                          Expanded(child: _LobbyPlayPanel(onPlay: onInstances, compact: false)),
+                          const SizedBox(width: 20),
+                          const SizedBox(width: 190, child: _LobbyProfileCard(compact: false)),
+                        ]),
+                      const SizedBox(height: 28),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 12,
+                        runSpacing: 10,
+                        children: [
+                          _LobbyBottomButton(icon: Icons.settings_rounded, label: 'SETTINGS',
+                            onTap: () => _showNotice(context, 'Open Settings from the launcher navigation.')),
+                          _LobbyBottomButton(icon: Icons.extension_rounded, label: 'MODS',
+                            onTap: () => _showNotice(context, 'Open Mods from the launcher navigation.')),
+                          _LobbyBottomButton(icon: Icons.checkroom_rounded, label: 'WARDROBE',
+                            onTap: () => _showNotice(context, 'Open Wardrobe from the launcher navigation.')),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      const Text('A FRESH WORLD IS WAITING', style: TextStyle(
+                        color: Color(0xFF6E879F), fontSize: 9, letterSpacing: 2.2,
+                        fontWeight: FontWeight.bold)),
+                    ],
                   ),
-                  _LobbyActionCard(
-                    icon: Icons.dns_rounded,
-                    title: 'Multiplayer',
-                    subtitle: 'Join a Minecraft server',
-                    onTap: () => _showNotice(context, 'Multiplayer server browser is coming next.'),
-                  ),
-                  _LobbyActionCard(
-                    icon: Icons.groups_rounded,
-                    title: 'Realms',
-                    subtitle: 'Your Minecraft Realms',
-                    onTap: () => _showNotice(context, 'Realms integration is not connected yet.'),
-                  ),
-                ],
+                ),
               );
             }),
-            const SizedBox(height: 24),
-            const Text('LAUNCHER STATUS', style: TextStyle(
-              color: muted, fontSize: 10, letterSpacing: 1.8, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            const Wrap(spacing: 12, runSpacing: 12, children: [
-              _InfoTile(icon: Icons.memory_rounded, label: 'JAVA RUNTIME', value: 'Not configured'),
-              _InfoTile(icon: Icons.person_outline_rounded, label: 'ACCOUNT', value: 'Guest profile'),
-              _InfoTile(icon: Icons.widgets_outlined, label: 'INSTANCES', value: 'Open Singleplayer'),
-            ]),
-            const SizedBox(height: 24),
-            const Text('DISCOVER', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            const _NewsCard(),
-          ]),
-        ),
+          ),
+        ],
       ),
     );
   }
+}
+
+class _SnowfallBackdrop extends StatelessWidget {
+  const _SnowfallBackdrop();
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: CustomPaint(painter: _SnowfallPainter()),
+  );
+}
+
+class _SnowfallPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = const Color(0xFFBDEBFF).withValues(alpha: 0.22);
+    for (var i = 0; i < 72; i++) {
+      final x = ((i * 83) % 997) / 997 * size.width;
+      final y = ((i * 137) % 991) / 991 * size.height;
+      final radius = i % 5 == 0 ? 2.0 : 1.0;
+      canvas.drawCircle(Offset(x, y), radius, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _LobbyPlayPanel extends StatelessWidget {
+  final VoidCallback onPlay;
+  final bool compact;
+  const _LobbyPlayPanel({required this.onPlay, required this.compact});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: BoxConstraints(minHeight: compact ? 230 : 360),
+    padding: EdgeInsets.all(compact ? 22 : 30),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: const Color(0xFF3A789B)),
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft, end: Alignment.bottomRight,
+        colors: [Color(0xCC174A6B), Color(0xDD102943), Color(0xEE0B1728)],
+      ),
+      boxShadow: [BoxShadow(color: ice.withValues(alpha: 0.08), blurRadius: 32, spreadRadius: 2)],
+    ),
+    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      Icon(Icons.ac_unit_rounded, color: ice.withValues(alpha: 0.8), size: compact ? 38 : 54),
+      const SizedBox(height: 12),
+      Text('WELCOME TO', style: TextStyle(
+        color: const Color(0xFFB5D9ED), fontSize: 9, letterSpacing: 3, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 5),
+      Text('SNOWY WORLD', textAlign: TextAlign.center, style: TextStyle(
+        fontSize: compact ? 25 : 34, letterSpacing: 1.4, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 8),
+      const Text('Your next adventure starts here.', style: TextStyle(color: muted, fontSize: 11)),
+      const SizedBox(height: 24),
+      SizedBox(
+        width: compact ? double.infinity : 230,
+        height: 58,
+        child: FilledButton(
+          onPressed: onPlay,
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFF75DFFF),
+            foregroundColor: const Color(0xFF071321),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+            elevation: 8,
+          ),
+          child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(Icons.play_arrow_rounded, size: 26),
+            SizedBox(width: 8),
+            Text('PLAY', style: TextStyle(fontSize: 17, letterSpacing: 2, fontWeight: FontWeight.w900)),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 12),
+      const Text('JAVA EDITION  •  GUEST PROFILE', style: TextStyle(
+        color: Color(0xFF8DAAC0), fontSize: 9, letterSpacing: 1.1)),
+    ]),
+  );
+}
+
+class _LobbyModeList extends StatelessWidget {
+  final bool compact;
+  const _LobbyModeList({required this.compact});
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [
+      (Icons.person_rounded, 'SINGLEPLAYER', 'Your worlds'),
+      (Icons.public_rounded, 'MULTIPLAYER', 'Play with friends'),
+      (Icons.castle_rounded, 'REALMS', 'Minecraft Realms'),
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Padding(
+        padding: EdgeInsets.only(bottom: 12, left: 3),
+        child: Text('GAME MODES', style: TextStyle(
+          color: ice, fontSize: 9, letterSpacing: 1.8, fontWeight: FontWeight.bold)),
+      ),
+      for (final item in items)
+        Container(
+          margin: const EdgeInsets.only(bottom: 9),
+          decoration: BoxDecoration(
+            color: const Color(0xB9112032),
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: const Color(0xFF29445E)),
+          ),
+          child: ListTile(
+            dense: compact,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+            leading: Icon(item.$1, color: ice, size: 20),
+            title: Text(item.$2, style: const TextStyle(
+              fontSize: 10, letterSpacing: 0.5, fontWeight: FontWeight.bold)),
+            subtitle: Text(item.$3, style: const TextStyle(color: muted, fontSize: 9)),
+            onTap: () => _showNotice(context, item.$2 == 'SINGLEPLAYER'
+              ? 'Press PLAY to open your installed instances.'
+              : '${item.$2} is not connected yet.'),
+          ),
+        ),
+    ]);
+  }
+}
+
+class _LobbyProfileCard extends StatelessWidget {
+  final bool compact;
+  const _LobbyProfileCard({required this.compact});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(15),
+    decoration: BoxDecoration(
+      color: const Color(0xB9112032),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: const Color(0xFF29445E)),
+    ),
+    child: Column(children: [
+      const Text('PLAYER', style: TextStyle(
+        color: ice, fontSize: 9, letterSpacing: 1.8, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 12),
+      Container(
+        width: compact ? 78 : 104,
+        height: compact ? 100 : 132,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(13),
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter, end: Alignment.bottomCenter,
+            colors: [Color(0xFF234B68), Color(0xFF102237)]),
+        ),
+        child: Center(child: _PixelCharacter(cape: true)),
+      ),
+      const SizedBox(height: 10),
+      const Text('Player', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+      const SizedBox(height: 3),
+      const Text('Guest account', style: TextStyle(color: muted, fontSize: 9)),
+      const SizedBox(height: 9),
+      OutlinedButton(
+        onPressed: () => _showNotice(context, 'Microsoft account sign-in will be connected in a later milestone.'),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: ice, side: const BorderSide(color: Color(0xFF3A789B)),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+        child: const Text('PROFILE', style: TextStyle(fontSize: 9, letterSpacing: 1)),
+      ),
+    ]),
+  );
+}
+
+class _LobbyBottomButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _LobbyBottomButton({required this.icon, required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    onPressed: onTap,
+    icon: Icon(icon, size: 16),
+    label: Text(label, style: const TextStyle(fontSize: 9, letterSpacing: 1, fontWeight: FontWeight.bold)),
+    style: OutlinedButton.styleFrom(
+      foregroundColor: const Color(0xFFB8DDF1),
+      side: const BorderSide(color: Color(0xFF29445E)),
+      backgroundColor: const Color(0x99101D2D),
+      padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 14),
+    ),
+  );
 }
 
 class _LobbyActionCard extends StatelessWidget {

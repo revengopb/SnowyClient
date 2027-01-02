@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="flash_radius_small">8dp</dimen>
+    <dimen name="flash_radius_medium">14dp</dimen>
+    <dimen name="flash_radius_large">20dp</dimen>
+    <dimen name="flash_spacing_tiny">4dp</dimen>
+    <dimen name="flash_spacing_small">8dp</dimen>
+    <dimen name="flash_spacing_medium">16dp</dimen>
+    <dimen name="flash_spacing_large">24dp</dimen>
+    <dimen name="flash_button_height">48dp</dimen>
+    <dimen name="flash_toolbar_height">56dp</dimen>
+</resources>

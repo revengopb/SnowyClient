@@ -144,9 +144,28 @@ class MinecraftLaunchArgumentsBuilder {
 
   bool _isAllowed(Object? rawRules) {
     if (rawRules is! List || rawRules.isEmpty) return true;
+    const featureValues = <String, bool>{
+      'is_demo_user': false,
+      'has_custom_resolution': false,
+      'has_quick_plays_support': false,
+      'is_quick_play_singleplayer': false,
+      'is_quick_play_multiplayer': false,
+      'is_quick_play_realms': false,
+    };
     var allowed = false;
     for (final raw in rawRules) {
       if (raw is! Map) continue;
+      final rawFeatures = raw['features'];
+      if (rawFeatures is Map) {
+        var featureMatch = true;
+        for (final feature in rawFeatures.entries) {
+          if (feature.value != (featureValues[feature.key.toString()] ?? false)) {
+            featureMatch = false;
+            break;
+          }
+        }
+        if (!featureMatch) continue;
+      }
       final os = raw['os'];
       if (os is Map) {
         final name = os['name'];

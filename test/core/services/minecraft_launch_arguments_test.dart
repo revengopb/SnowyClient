@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:snowyclient/core/models/launcher_instance.dart';
-import 'package:snowyclient/core/services/minecraft_launch_arguments.dart';
-import 'package:snowyclient/core/services/minecraft_version_service.dart';
+import 'package:flashlauncher/core/models/launcher_instance.dart';
+import 'package:flashlauncher/core/services/minecraft_launch_arguments.dart';
+import 'package:flashlauncher/core/services/minecraft_version_service.dart';
 
 void main() {
   test('builds modern JVM and game arguments from version metadata', () {

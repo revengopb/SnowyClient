@@ -16,10 +16,7 @@ typedef MinecraftDownloadProgress = void Function(
   String currentFile,
 );
 
-/// Downloads the official client, library artifacts and indexed assets.
-///
-/// This service prepares files only; it does not resolve Java runtimes,
-/// extract native libraries, evaluate launcher rules, or start Minecraft.
+/// Downloads official game files and extracts platform-selected native libraries.
 class MinecraftRuntimeInstaller {
   MinecraftRuntimeInstaller({
     required Directory gameDirectory,
@@ -264,7 +261,7 @@ class MinecraftRuntimeInstaller {
     if (rawNatives is! Map) return null;
     final template = rawNatives[_osName];
     if (template is! String || template.isEmpty) return null;
-    final arch = Abi.current().name.toLowerCase();
+    final arch = Abi.current().toString().split('.').last.toLowerCase();
     final archToken = (arch.contains('64') || arch.contains('x64')) ? '64' : '32';
     return template.replaceAll(r'${arch}', archToken);
   }
@@ -296,7 +293,9 @@ class MinecraftRuntimeInstaller {
           '${name.split('/').join(Platform.pathSeparator)}');
       final resolved = output.absolute.path;
       final root = destination.absolute.path + Platform.pathSeparator;
-      if (!resolved.startsWith(root)) continue;
+      if (!resolved.startsWith(root)) {
+        continue;
+      }
       await output.parent.create(recursive: true);
       final content = entry.content;
       if (content is List<int>) {
@@ -351,6 +350,8 @@ class MinecraftInstallResult {
     required this.libraryCount,
     required this.assetCount,
     required this.downloadedFileCount,
+    required this.nativesDirectory,
+    required this.extractedNativeCount,
   });
 
   final String versionId;

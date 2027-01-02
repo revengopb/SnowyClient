@@ -48,6 +48,19 @@ def main() -> None:
             shutil.copytree(source, destination)
 
     shutil.copy2(ROOT / "pubspec.yaml", module / "pubspec.yaml")
+    module_pubspec = module / "pubspec.yaml"
+    module_pub_text = module_pubspec.read_text(encoding="utf-8")
+    module_pub_text = module_pub_text.replace(
+        "flutter:\n  uses-material-design: true",
+        "flutter:\n  module:\n    androidX: true\n"
+        "    androidPackage: com.flashlauncher.ui\n"
+        "    iosBundleIdentifier: com.flashlauncher.ui\n"
+        "  uses-material-design: true",
+        1,
+    )
+    if "androidPackage: com.flashlauncher.ui" not in module_pub_text:
+        raise SystemExit("Failed to configure the embedded Flutter module metadata.")
+    module_pubspec.write_text(module_pub_text, encoding="utf-8")
 
     patch(
         "settings.gradle",

@@ -163,7 +163,7 @@ class MinecraftRuntimeInstaller {
       clientJar: _safeFile('versions/${metadata.id}/${metadata.id}.jar'),
       libraryCount: libraryCount,
       assetCount: objects.length,
-      downloadedFileCount: completed + 1,
+      downloadedFileCount: completed,
       nativesDirectory: nativesDirectory,
       extractedNativeCount: extractedNativeCount,
     );

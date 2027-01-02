@@ -32,6 +32,8 @@ void main() {
       const assetBody = 'asset-placeholder';
       const loggingBody = '{ "level": "info" }';
       final assetIndexBody = jsonEncode({
+        'virtual': true,
+        'map_to_resources': true,
         'objects': {
           'sounds/test.ogg': {
             'hash': hashOf(assetBody),
@@ -119,6 +121,14 @@ void main() {
         await File(
           '${tempDirectory.path}/assets/objects/${hashOf(assetBody).substring(0, 2)}/${hashOf(assetBody)}',
         ).readAsString(),
+        assetBody,
+      );
+      expect(
+        await File('${tempDirectory.path}/assets/virtual/test-index/sounds/test.ogg').readAsString(),
+        assetBody,
+      );
+      expect(
+        await File('${tempDirectory.path}/resources/sounds/test.ogg').readAsString(),
         assetBody,
       );
     });

@@ -162,8 +162,27 @@ def main() -> None:
     )
 
     old_version_callback = (
-        "        new AsyncVersionList().getVersionList(versions -> "
-        "ExtraCore.setValue(ExtraConstants.RELEASE_TABLE, versions), false);"
+        "        boolean flashAutoLaunch = getIntent().getBooleanExtra(\"flashlauncher_autoplay\", false);\n"
+        "        new AsyncVersionList().getVersionList(versions -> {\n"
+        "            // AsyncVersionList invokes this callback on a worker thread.\n"
+        "            // All Android view and launcher-state updates must run on main.\n"
+        "            runOnUiThread(() -> {\n"
+        "                ExtraCore.setValue(ExtraConstants.RELEASE_TABLE, versions);\n"
+        "                if (flashAutoLaunch) {\n"
+        "                    String flashUsername = getIntent().getStringExtra(\"flashlauncher_username\");\n"
+        "                    if (flashUsername != null) {\n"
+        "                        for (int i = 1; i < mAccountSpinner.getCount(); i++) {\n"
+        "                            Object item = mAccountSpinner.getItemAtPosition(i);\n"
+        "                            if (flashUsername.equals(String.valueOf(item))) {\n"
+        "                                mAccountSpinner.setSelection(i);\n"
+        "                                break;\n"
+        "                            }\n"
+        "                        }\n"
+        "                    }\n"
+        "                    mAccountSpinner.post(() -> ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true));\n"
+        "                }\n"
+        "            });\n"
+        "        }, false);"
     )
     new_version_callback = (
         "        boolean flashAutoLaunch = getIntent().getBooleanExtra(\"flashlauncher_autoplay\", false);\n"

@@ -9,10 +9,12 @@ import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
+import 'core/config/launcher_branding.dart';
 import 'core/models/launcher_instance.dart';
 import 'core/services/modpack_installer.dart';
 import 'core/services/minecraft_launch_service.dart';
 import 'core/storage/instance_repository.dart';
+import 'core/storage/launcher_preferences.dart';
 
 final ValueNotifier<Color> snowyAccent = ValueNotifier<Color>(const Color(0xFF69D8FF));
 final ValueNotifier<String> snowyThemeName = ValueNotifier<String>('Midnight Ice');
@@ -54,6 +56,9 @@ Future<void> main() async {
     ]);
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
+  final savedTheme = await LauncherPreferences.loadTheme();
+  snowyThemeName.value = savedTheme;
+  snowyAccent.value = LauncherPreferences.colorFor(savedTheme);
   runApp(const FlashLauncherApp());
 }
 
@@ -71,7 +76,7 @@ class FlashLauncherApp extends StatelessWidget {
     return ValueListenableBuilder<Color>(
       valueListenable: snowyAccent,
       builder: (context, accent, _) => MaterialApp(
-      title: 'FlashLauncher',
+      title: LauncherBranding.appName,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
@@ -1038,7 +1043,7 @@ class _LobbyPlayPanel extends StatelessWidget {
       Text('WELCOME TO', style: TextStyle(
         color: const Color(0xFFB5D9ED), fontSize: 9, letterSpacing: 3, fontWeight: FontWeight.bold)),
       const SizedBox(height: 5),
-      Text('SNOWY WORLD', textAlign: TextAlign.center, style: TextStyle(
+      Text('FLASH WORLD', textAlign: TextAlign.center, style: TextStyle(
         fontSize: compact ? 25 : 34, letterSpacing: 1.4, fontWeight: FontWeight.w900)),
       const SizedBox(height: 8),
       const Text('Your next adventure starts here.', style: TextStyle(color: muted, fontSize: 11)),
@@ -1365,12 +1370,7 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  static const presets = <String, Color>{
-    'Midnight Ice': Color(0xFF69D8FF),
-    'Aurora Violet': Color(0xFFB49AFF),
-    'Emerald Frost': Color(0xFF65E0B0),
-    'Sunset Coral': Color(0xFFFF9A83),
-  };
+  static const presets = LauncherPreferences.themes;
 
   @override
   Widget build(BuildContext context) {
@@ -1408,6 +1408,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           onTap: () {
                             snowyThemeName.value = entry.key;
                             snowyAccent.value = entry.value;
+                            LauncherPreferences.saveTheme(entry.key);
                           },
                           child: Container(
                             width: 158,
@@ -1454,7 +1455,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ]),
             ),
             const SizedBox(height: 16),
-            const Text('Theme selection currently applies instantly for this session. Saving preferences between app restarts will be added next.',
+            const Text('Theme selection is saved automatically and restored the next time you open FlashLauncher.',
               style: TextStyle(color: muted, fontSize: 11)),
           ]),
         ),

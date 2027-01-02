@@ -10,7 +10,7 @@ class ModrinthApi {
   final http.Client _client;
   static const _baseUrl = 'https://api.modrinth.com/v2';
   static const _headers = {
-    'User-Agent': 'SnowyClient/0.1.0 (https://github.com/revengopb/SnowyClient)',
+    'User-Agent': 'FlashLauncher/0.1.0 (https://github.com/revengopb/FlashLauncher)',
   };
 
   Future<List<Map<String, dynamic>>> searchModpacks(

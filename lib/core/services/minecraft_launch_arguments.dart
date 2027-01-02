@@ -22,7 +22,7 @@ class MinecraftLaunchArgumentsBuilder {
     required String javaExecutable,
     String userType = 'msa',
     String versionType = 'release',
-    String launcherName = 'SnowyClient',
+    String launcherName = 'FlashLauncher',
     String launcherVersion = '0.1.0',
     int maxMemoryMb = 2048,
     String? clientId,

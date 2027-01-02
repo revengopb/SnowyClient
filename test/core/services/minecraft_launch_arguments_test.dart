@@ -16,18 +16,18 @@ void main() {
         'jvm': [
           '-Djava.library.path=${natives_directory}',
           '-cp',
-          '${classpath}',
+          r'${classpath}',
           {'rules': [{'action': 'allow', 'os': {'name': 'windows'}}], 'value': '-DwindowsOnly=true'},
           {'rules': [{'action': 'disallow', 'os': {'name': 'windows'}}], 'value': '-DnotWindows=true'}
         ],
         'game': [
-          '--username', '${auth_player_name}',
-          '--gameDir', '${game_directory}',
-          '--assetsDir', '${assets_root}',
-          '--assetIndex', '${assets_index_name}',
-          '--uuid', '${auth_uuid}',
-          '--accessToken', '${auth_access_token}',
-          '--version', '${version_name}',
+          '--username', r'${auth_player_name}',
+          '--gameDir', r'${game_directory}',
+          '--assetsDir', r'${assets_root}',
+          '--assetIndex', r'${assets_index_name}',
+          '--uuid', r'${auth_uuid}',
+          '--accessToken', r'${auth_access_token}',
+          '--version', r'${version_name}',
         ],
       },
       'downloads': {'client': {'url': 'https://example.invalid/client.jar', 'sha1': 'a' * 40}},
@@ -64,7 +64,7 @@ void main() {
       expect(config.arguments, contains(root.path));
       expect(config.arguments, contains('12345678123412341234123456789abc'));
       expect(config.arguments, contains('test-token'));
-      expect(config.arguments, isNot(contains('${auth_player_name}')));
+      expect(config.arguments, isNot(contains(r'${auth_player_name}')));
       expect(config.classpath.length, 2);
       expect(config.classpath.last, contains('lib-1.jar'));
       expect(config.classpath.any((path) => path.contains('no-1.jar')), isFalse);

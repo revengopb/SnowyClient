@@ -301,84 +301,399 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.of(context).size.width < 760;
+    final narrow = MediaQuery.of(context).size.width < 900;
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF142C45), Color(0xFF091525), Color(0xFF070D18)],
-        ),
-      ),
+      color: const Color(0xFF08090D),
       child: Stack(
         children: [
           const Positioned.fill(child: _SnowfallBackdrop()),
           SafeArea(
-            child: LayoutBuilder(builder: (context, bounds) {
-              final narrow = bounds.maxWidth < 760;
-              return SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(narrow ? 14 : 28, 14, narrow ? 14 : 28, 24),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: bounds.maxHeight - 38),
-                  child: Column(
-                    children: [
-                      Row(children: [
-                        const _SnowMark(),
+            child: Padding(
+              padding: EdgeInsets.all(narrow ? 10 : 14),
+              child: narrow
+                  ? _buildCompact(context)
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(flex: 7, child: _buildStage(context)),
                         const SizedBox(width: 10),
-                        const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('SNOWYCLIENT', style: TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
-                          Text('FROST BYTE EDITION', style: TextStyle(
-                            color: ice, fontSize: 9, letterSpacing: 1.7, fontWeight: FontWeight.bold)),
-                        ]),
-                        const Spacer(),
-                        const Icon(Icons.circle, color: Color(0xFFFFC66D), size: 8),
-                        const SizedBox(width: 7),
-                        const Text('GUEST', style: TextStyle(
-                          color: muted, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.bold)),
-                      ]),
-                      SizedBox(height: narrow ? 24 : 42),
-                      if (narrow)
-                        Column(children: [
-                          _LobbyProfileCard(compact: true),
-                          const SizedBox(height: 18),
-                          _LobbyPlayPanel(onPlay: onInstances, compact: true),
-                          const SizedBox(height: 18),
-                          _LobbyModeList(compact: true),
-                        ])
-                      else
-                        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                          SizedBox(width: 190, child: _LobbyModeList(compact: false)),
-                          const SizedBox(width: 20),
-                          Expanded(child: _LobbyPlayPanel(onPlay: onInstances, compact: false)),
-                          const SizedBox(width: 20),
-                          const SizedBox(width: 190, child: _LobbyProfileCard(compact: false)),
-                        ]),
-                      const SizedBox(height: 28),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 12,
-                        runSpacing: 10,
-                        children: [
-                          _LobbyBottomButton(icon: Icons.settings_rounded, label: 'SETTINGS', onTap: onSettings),
-                          _LobbyBottomButton(icon: Icons.extension_rounded, label: 'MODS', onTap: onMods),
-                          _LobbyBottomButton(icon: Icons.checkroom_rounded, label: 'WARDROBE', onTap: onWardrobe),
-                        ],
-                      ),
-                      const SizedBox(height: 18),
-                      const Text('A FRESH WORLD IS WAITING', style: TextStyle(
-                        color: Color(0xFF6E879F), fontSize: 9, letterSpacing: 2.2,
-                        fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                ),
-              );
-            }),
+                        SizedBox(width: 245, child: _LobbyRightRail()),
+                      ],
+                    ),
+            ),
           ),
         ],
       ),
     );
   }
+
+  Widget _buildCompact(BuildContext context) => Column(
+    children: [
+      _LobbyTopStrip(),
+      const SizedBox(height: 10),
+      Expanded(child: _buildStage(context)),
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(child: _LobbyQuickAction(icon: Icons.grid_view_rounded, label: 'PROFILES', onTap: onInstances)),
+        const SizedBox(width: 7),
+        Expanded(child: _LobbyQuickAction(icon: Icons.explore_rounded, label: 'EXPLORE', onTap: onMods)),
+        const SizedBox(width: 7),
+        Expanded(child: _LobbyQuickAction(icon: Icons.checkroom_rounded, label: 'WARDROBE', onTap: onWardrobe)),
+        const SizedBox(width: 7),
+        Expanded(child: _LobbyQuickAction(icon: Icons.settings_rounded, label: 'SETTINGS', onTap: onSettings)),
+      ]),
+    ],
+  );
+
+  Widget _buildStage(BuildContext context) => Column(
+    children: [
+      _LobbyTopStrip(),
+      const SizedBox(height: 9),
+      Expanded(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Stack(
+            children: [
+              const Positioned.fill(child: _WoodRoomBackdrop()),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.12),
+                        Colors.black.withValues(alpha: 0.08),
+                        Colors.black.withValues(alpha: 0.72),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              LayoutBuilder(builder: (context, constraints) {
+                final small = constraints.maxWidth < 570;
+                return Stack(
+                  children: [
+                    if (!small) Positioned(
+                      left: constraints.maxWidth * 0.10,
+                      top: constraints.maxHeight * 0.23,
+                      child: _LobbyAccountSlot(onTap: () => _showNotice(context, 'Account linking will be added when Microsoft sign-in is connected.')),
+                    ),
+                    if (!small) Positioned(
+                      right: constraints.maxWidth * 0.10,
+                      top: constraints.maxHeight * 0.23,
+                      child: _LobbyAccountSlot(onTap: () => _showNotice(context, 'Add another account after Microsoft sign-in is available.')),
+                    ),
+                    Positioned(
+                      top: 18, left: 0, right: 0,
+                      child: Center(child: Column(children: [
+                        Text('whoap', style: TextStyle(
+                          color: Colors.white,
+                          fontSize: small ? 17 : 20,
+                          fontWeight: FontWeight.w800,
+                          shadows: const [Shadow(color: Colors.black, blurRadius: 8)],
+                        )),
+                        const SizedBox(height: 5),
+                        Container(
+                          width: small ? 78 : 112,
+                          height: small ? 116 : 164,
+                          decoration: BoxDecoration(
+                            boxShadow: [BoxShadow(color: ice.withValues(alpha: 0.18), blurRadius: 28)],
+                          ),
+                          child: const Center(child: _PixelCharacter(cape: true)),
+                        ),
+                      ])),
+                    ),
+                    Positioned(
+                      left: 18, right: 18, bottom: 18,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(children: [
+                            const Text('1.21.11-Fabric', style: TextStyle(
+                              fontSize: 24, fontWeight: FontWeight.w900,
+                              shadows: [Shadow(color: Colors.black, blurRadius: 8)])),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white),
+                            const Spacer(),
+                            IconButton(
+                              tooltip: 'Choose profile',
+                              onPressed: onInstances,
+                              icon: const Icon(Icons.tune_rounded, color: Colors.white),
+                            ),
+                          ]),
+                          const Text('1.21.11 · SnowyClient', style: TextStyle(
+                            color: Color(0xFFD4D4D4), fontSize: 12,
+                            shadows: [Shadow(color: Colors.black, blurRadius: 7)])),
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            width: 164, height: 48,
+                            child: FilledButton.icon(
+                              onPressed: onInstances,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: const Color(0xFF29BCEB),
+                                foregroundColor: const Color(0xFF07111B),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+                              ),
+                              icon: const Icon(Icons.play_arrow_rounded, size: 24),
+                              label: const Text('Play', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              }),
+            ],
+          ),
+        ),
+      ),
+      if (!MediaQuery.of(context).size.width.isFinite) const SizedBox.shrink(),
+    ],
+  );
+}
+
+class _LobbyTopStrip extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 48,
+    padding: const EdgeInsets.symmetric(horizontal: 14),
+    decoration: BoxDecoration(
+      color: const Color(0xFF101116),
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: const Color(0xFF30323A)),
+    ),
+    child: Row(children: [
+      const _SnowMark(),
+      const SizedBox(width: 10),
+      const Text('SNOWYCLIENT', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 0.8)),
+      const Spacer(),
+      const Icon(Icons.notifications_none_rounded, color: muted, size: 19),
+      const SizedBox(width: 13),
+      const CircleAvatar(radius: 12, backgroundColor: Color(0xFF29394B),
+        child: Icon(Icons.person, size: 15, color: Colors.white)),
+      const SizedBox(width: 7),
+      const Text('Guest', style: TextStyle(fontSize: 11, color: Colors.white)),
+      const SizedBox(width: 8),
+      const Icon(Icons.keyboard_arrow_down_rounded, color: muted, size: 18),
+    ]),
+  );
+}
+
+class _WoodRoomBackdrop extends StatelessWidget {
+  const _WoodRoomBackdrop();
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _WoodRoomPainter(),
+    child: const DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter, end: Alignment.bottomCenter,
+          colors: [Color(0xFF332318), Color(0xFF19130F), Color(0xFF090909)],
+        ),
+      ),
+    ),
+  );
+}
+
+class _WoodRoomPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final wood = Paint()..color = const Color(0xFF6A4024).withValues(alpha: 0.34);
+    final dark = Paint()..color = const Color(0xFF080706).withValues(alpha: 0.38);
+    for (var i = 0; i < 13; i++) {
+      final y = size.height * i / 13;
+      canvas.drawRect(Rect.fromLTWH(0, y, size.width, 8), dark);
+      canvas.drawRect(Rect.fromLTWH(0, y + 9, size.width, 3), wood);
+    }
+    for (var i = 0; i < 8; i++) {
+      final x = size.width * i / 8;
+      canvas.drawRect(Rect.fromLTWH(x, 0, 10, size.height * 0.25), dark);
+    }
+    final lantern = Paint()..color = const Color(0xFFFFB65C).withValues(alpha: 0.48);
+    canvas.drawCircle(Offset(size.width * 0.28, size.height * 0.18), 18, lantern);
+    canvas.drawCircle(Offset(size.width * 0.72, size.height * 0.18), 18, lantern);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _LobbyAccountSlot extends StatelessWidget {
+  final VoidCallback onTap;
+  const _LobbyAccountSlot({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 104,
+    child: Column(children: [
+      const Text('ADD ACCOUNT', style: TextStyle(
+        color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700,
+        shadows: [Shadow(color: Colors.black, blurRadius: 6)])),
+      const SizedBox(height: 9),
+      Container(
+        height: 112, width: 88,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.08),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+          borderRadius: BorderRadius.circular(7),
+        ),
+        child: const Center(child: _PixelCharacter(cape: false)),
+      ),
+      const SizedBox(height: 7),
+      InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(30),
+        child: const CircleAvatar(radius: 15, backgroundColor: Color(0xCC11151D),
+          child: Icon(Icons.add_rounded, color: Colors.white, size: 20)),
+      ),
+    ]),
+  );
+}
+
+class _LobbyRightRail extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      _railSection('FRIENDS  •  3', [
+        _FriendRow(name: 'FrostPlayer', status: 'Playing Minecraft'),
+        _FriendRow(name: 'BlockBuilder', status: 'Main Menu'),
+        _FriendRow(name: 'SnowFox', status: 'Do Not Disturb'),
+      ]),
+      const SizedBox(height: 9),
+      _railSection('SERVERS', [
+        _ServerRow(name: 'Community SMP', online: '223 online'),
+        _ServerRow(name: 'Frost PvP', online: '3 online'),
+        _ServerRow(name: 'Survival', online: '40 online'),
+      ]),
+      const SizedBox(height: 9),
+      Expanded(child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(11),
+        decoration: _railDecoration(),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('LATEST NEWS', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 10),
+          Expanded(child: Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft, end: Alignment.bottomRight,
+                colors: [Color(0xFF294D63), Color(0xFF101923), Color(0xFF070A0E)],
+              ),
+            ),
+            child: const Center(child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.ac_unit_rounded, color: ice, size: 30),
+                SizedBox(height: 8),
+                Text('SNOWYCLIENT', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                Text('Updates coming soon', style: TextStyle(color: muted, fontSize: 10)),
+              ],
+            )),
+          )),
+        ]),
+      )),
+    ],
+  );
+
+  Widget _railSection(String title, List<Widget> children) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(11),
+    decoration: _railDecoration(),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 8),
+      ...children,
+    ]),
+  );
+
+  BoxDecoration _railDecoration() => BoxDecoration(
+    color: const Color(0xD90B0D12),
+    borderRadius: BorderRadius.circular(10),
+    border: Border.all(color: const Color(0xFF30323A)),
+  );
+}
+
+class _FriendRow extends StatelessWidget {
+  final String name;
+  final String status;
+  const _FriendRow({required this.name, required this.status});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 6),
+    padding: const EdgeInsets.all(8),
+    decoration: BoxDecoration(
+      color: const Color(0xFF11141B),
+      borderRadius: BorderRadius.circular(7),
+      border: Border.all(color: const Color(0xFF2A2D35)),
+    ),
+    child: Row(children: [
+      const CircleAvatar(radius: 13, backgroundColor: Color(0xFF536B52),
+        child: Icon(Icons.person, size: 15, color: Colors.white)),
+      const SizedBox(width: 8),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+        Text(status, maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: muted, fontSize: 8)),
+      ])),
+      const Icon(Icons.chat_bubble_outline_rounded, color: muted, size: 15),
+    ]),
+  );
+}
+
+class _ServerRow extends StatelessWidget {
+  final String name;
+  final String online;
+  const _ServerRow({required this.name, required this.online});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+    decoration: BoxDecoration(
+      color: const Color(0xFF11141B),
+      borderRadius: BorderRadius.circular(7),
+      border: Border.all(color: const Color(0xFF2A2D35)),
+    ),
+    child: Row(children: [
+      const Icon(Icons.dns_rounded, color: Color(0xFF8CCB76), size: 20),
+      const SizedBox(width: 8),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(name, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+        Text(online, style: const TextStyle(color: muted, fontSize: 8)),
+      ])),
+      const Icon(Icons.play_arrow_rounded, color: Colors.white70, size: 17),
+    ]),
+  );
+}
+
+class _LobbyQuickAction extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _LobbyQuickAction({required this.icon, required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton(
+    onPressed: onTap,
+    style: OutlinedButton.styleFrom(
+      foregroundColor: ice,
+      side: const BorderSide(color: Color(0xFF303B49)),
+      padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 5),
+      backgroundColor: const Color(0xFF10141B),
+    ),
+    child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, size: 17),
+      const SizedBox(height: 4),
+      Text(label, style: const TextStyle(fontSize: 8, fontWeight: FontWeight.bold)),
+    ]),
+  );
 }
 
 class _SnowfallBackdrop extends StatelessWidget {

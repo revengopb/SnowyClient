@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="flash_brand_name">FlashLauncher</string>
+    <string name="flash_brand_edition">Minecraft Java Edition</string>
+    <string name="flash_brand_tagline">Your game. Your worlds. Your way.</string>
+    <string name="flash_home_title">Welcome to FlashLauncher</string>
+    <string name="flash_home_play">Play Minecraft</string>
+    <string name="flash_home_instances">Instances &amp; Versions</string>
+    <string name="flash_home_mods">Mods &amp; Modpacks</string>
+    <string name="flash_home_wardrobe">Wardrobe</string>
+    <string name="flash_settings_title">Launcher Settings</string>
+    <string name="flash_settings_appearance">Appearance</string>
+    <string name="flash_settings_game">Game Settings</string>
+    <string name="flash_settings_java">Java &amp; Memory</string>
+    <string name="flash_settings_storage">Storage</string>
+    <string name="flash_settings_controls">Controls</string>
+    <string name="flash_settings_about">About FlashLauncher</string>
+</resources>

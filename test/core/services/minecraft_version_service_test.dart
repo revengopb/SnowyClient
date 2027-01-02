@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:snowyclient/core/services/minecraft_version_service.dart';
+import 'package:flashlauncher/core/services/minecraft_version_service.dart';
 
 void main() {
   group('Minecraft version metadata models', () {

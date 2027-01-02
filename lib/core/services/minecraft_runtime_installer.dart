@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:archive/archive.dart';
+import 'dart:ffi';
+
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
@@ -51,11 +54,13 @@ class MinecraftRuntimeInstaller {
     ));
 
     var libraryCount = 0;
+    final nativeArchives = <_NativeArchive>[];
     for (final library in metadata.libraries) {
+      if (!_isAllowed(library['rules'])) continue;
       final downloads = library['downloads'];
       if (downloads is! Map<String, dynamic>) continue;
       final artifact = downloads['artifact'];
-      if (artifact is! Map<String, dynamic>) continue;
+      if (artifact is Map<String, dynamic>) {
       final path = artifact['path'];
       final url = artifact['url'];
       final hash = artifact['sha1'];
@@ -70,6 +75,34 @@ class MinecraftRuntimeInstaller {
         label: 'Library $path',
       ));
       libraryCount++;
+      }
+
+      final nativeClassifier = _nativeClassifier(library['natives']);
+      final classifiers = downloads['classifiers'];
+      if (nativeClassifier != null && classifiers is Map) {
+        final native = classifiers[nativeClassifier];
+        if (native is Map<String, dynamic>) {
+          final nativePath = native['path'];
+          if (nativePath is String && nativePath.isNotEmpty) {
+            final archiveFile = _safeFile('libraries/$nativePath');
+            tasks.add(_DownloadTask(
+              url: _httpsUrl(native['url']),
+              destination: archiveFile,
+              sha1: _requiredSha1(native['sha1']),
+              size: _optionalSize(native['size']),
+              label: 'Native library $nativePath',
+            ));
+            nativeArchives.add(_NativeArchive(
+              file: archiveFile,
+              exclusions: (library['extract'] is Map &&
+                      (library['extract'] as Map)['exclude'] is List)
+                  ? ((library['extract'] as Map)['exclude'] as List)
+                      .whereType<String>().toList()
+                  : const <String>[],
+            ));
+          }
+        }
+      }
     }
 
     final assetIndexUrl = _httpsUrl(metadata.assetIndex['url']);
@@ -110,11 +143,21 @@ class MinecraftRuntimeInstaller {
     }
 
     var completed = 0;
-    final total = tasks.length;
+    final total = tasks.length + 1;
+    onProgress?.call(completed, total, assetIndexTask.label);
     for (final task in tasks) {
       await _download(task);
       completed++;
       onProgress?.call(completed, total, task.label);
+    }
+
+    final nativesDirectory = _safeDirectory('versions/${metadata.id}/natives');
+    var extractedNativeCount = 0;
+    for (final nativeArchive in nativeArchives) {
+      extractedNativeCount += await _extractNatives(
+        nativeArchive,
+        nativesDirectory,
+      );
     }
 
     return MinecraftInstallResult(
@@ -123,6 +166,8 @@ class MinecraftRuntimeInstaller {
       libraryCount: libraryCount,
       assetCount: objects.length,
       downloadedFileCount: completed + 1,
+      nativesDirectory: nativesDirectory,
+      extractedNativeCount: extractedNativeCount,
     );
   }
 
@@ -179,8 +224,90 @@ class MinecraftRuntimeInstaller {
     return digest.toString().toLowerCase() == expectedSha1;
   }
 
+  bool _isAllowed(Object? rawRules) {
+    if (rawRules is! List || rawRules.isEmpty) return true;
+    var allowed = false;
+    for (final rule in rawRules) {
+      if (rule is! Map) continue;
+      final os = rule['os'];
+      if (os is Map) {
+        final name = os['name'];
+        if (name is String && name != _osName) continue;
+        final arch = os['arch'];
+        if (arch is String && !_matchesArchitecture(arch)) continue;
+        final version = os['version'];
+        if (version is String &&
+            !RegExp(version).hasMatch(Platform.operatingSystemVersion)) continue;
+      }
+      if (rule['action'] == 'allow') allowed = true;
+      if (rule['action'] == 'disallow') allowed = false;
+    }
+    return allowed;
+  }
+
+  String get _osName {
+    if (Platform.isWindows) return 'windows';
+    if (Platform.isMacOS) return 'osx';
+    if (Platform.isLinux || Platform.isAndroid) return 'linux';
+    return 'unknown';
+  }
+
+  bool _matchesArchitecture(String value) {
+    final arch = Abi.current().name.toLowerCase();
+    if (value == 'x86') return arch.contains('ia32') || arch == 'androidarm';
+    if (value == 'x86_64') return arch.contains('x64') || arch.contains('x86_64');
+    return arch.contains(value.toLowerCase());
+  }
+
+  String? _nativeClassifier(Object? rawNatives) {
+    if (rawNatives is! Map) return null;
+    final template = rawNatives[_osName];
+    if (template is! String || template.isEmpty) return null;
+    final arch = Abi.current().name.toLowerCase();
+    final archToken = (arch.contains('64') || arch.contains('x64')) ? '64' : '32';
+    return template.replaceAll(r'${arch}', archToken);
+  }
+
+  Directory _safeDirectory(String relativePath) {
+    final file = _safeFile('$relativePath/.directory');
+    return file.parent;
+  }
+
+  Future<int> _extractNatives(
+    _NativeArchive nativeArchive,
+    Directory destination,
+  ) async {
+    final decoded = ZipDecoder().decodeBytes(await nativeArchive.file.readAsBytes());
+    await destination.create(recursive: true);
+    var count = 0;
+    for (final entry in decoded) {
+      if (!entry.isFile) continue;
+      final name = entry.name.replaceAll('\\', '/');
+      if (name.isEmpty || name.startsWith('/') ||
+          name.split('/').any((part) => part == '..' || part == '.' || part.isEmpty)) {
+        continue;
+      }
+      final upperName = name.toUpperCase();
+      if (nativeArchive.exclusions.any((prefix) =>
+          name.startsWith(prefix.replaceAll('\\', '/'))) ||
+          upperName.startsWith('META-INF/')) continue;
+      final output = File('${destination.path}${Platform.pathSeparator}'
+          '${name.split('/').join(Platform.pathSeparator)}');
+      final resolved = output.absolute.path;
+      final root = destination.absolute.path + Platform.pathSeparator;
+      if (!resolved.startsWith(root)) continue;
+      await output.parent.create(recursive: true);
+      final content = entry.content;
+      if (content is List<int>) {
+        await output.writeAsBytes(content, flush: true);
+        count++;
+      }
+    }
+    return count;
+  }
+
   File _safeFile(String relativePath) {
-    final normalized = relativePath.replaceAll('\\\\', '/');
+    final normalized = relativePath.replaceAll('\\', '/');
     final segments = normalized.split('/');
     if (normalized.startsWith('/') ||
         segments.any((part) => part.isEmpty || part == '.' || part == '..')) {
@@ -230,6 +357,14 @@ class MinecraftInstallResult {
   final int libraryCount;
   final int assetCount;
   final int downloadedFileCount;
+  final Directory nativesDirectory;
+  final int extractedNativeCount;
+}
+
+class _NativeArchive {
+  const _NativeArchive({required this.file, required this.exclusions});
+  final File file;
+  final List<String> exclusions;
 }
 
 class _DownloadTask {

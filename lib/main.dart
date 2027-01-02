@@ -18,7 +18,16 @@ enum LauncherAccountType { microsoft, offline }
 class LauncherAccountSession {
   final LauncherAccountType type;
   final String playerName;
-  const LauncherAccountSession({required this.type, required this.playerName});
+  /// Optional full-body skin preview image supplied by the account/skin service.
+  final String? skinPreviewUrl;
+  /// Offline accounts may choose Steve or Alex.
+  final String offlineSkinName;
+  const LauncherAccountSession({
+    required this.type,
+    required this.playerName,
+    this.skinPreviewUrl,
+    this.offlineSkinName = 'Steve',
+  });
 }
 
 /// Null until the player signs in. Auth flows should update this notifier.
@@ -402,23 +411,56 @@ class HomeScreen extends StatelessWidget {
                       child: Center(child: Column(children: [
                         ValueListenableBuilder<LauncherAccountSession?>(
                           valueListenable: activeLauncherAccount,
-                          builder: (context, account, _) => account == null
-                              ? const SizedBox.shrink()
-                              : Text(account.playerName, style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: small ? 17 : 20,
-                                  fontWeight: FontWeight.w800,
-                                  shadows: const [Shadow(color: Colors.black, blurRadius: 8)],
-                                )),
-                        ),
-                        const SizedBox(height: 5),
-                        Container(
-                          width: small ? 78 : 112,
-                          height: small ? 116 : 164,
-                          decoration: BoxDecoration(
-                            boxShadow: [BoxShadow(color: ice.withValues(alpha: 0.18), blurRadius: 28)],
-                          ),
-                          child: const Center(child: _PixelCharacter(cape: true)),
+                          builder: (context, account, _) {
+                            if (account == null) {
+                              return Column(children: [
+                                const SizedBox(height: 18),
+                                const Icon(Icons.person_add_alt_1_rounded, color: Colors.white70, size: 35),
+                                const SizedBox(height: 8),
+                                const Text('No account added', style: TextStyle(
+                                  color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800,
+                                  shadows: [Shadow(color: Colors.black, blurRadius: 8)])),
+                                const SizedBox(height: 10),
+                                FilledButton.icon(
+                                  onPressed: () => _showNotice(context,
+                                    'Account sign-in is not connected yet. Microsoft and Offline account setup will be added here.'),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: const Color(0xFF29BCEB),
+                                    foregroundColor: const Color(0xFF07111B),
+                                  ),
+                                  icon: const Icon(Icons.add_rounded),
+                                  label: const Text('ADD ACCOUNT'),
+                                ),
+                              ]);
+                            }
+                            return Column(children: [
+                              Text(account.playerName, style: TextStyle(
+                                color: Colors.white,
+                                fontSize: small ? 17 : 20,
+                                fontWeight: FontWeight.w800,
+                                shadows: const [Shadow(color: Colors.black, blurRadius: 8)],
+                              )),
+                              const SizedBox(height: 5),
+                              SizedBox(
+                                width: small ? 78 : 112,
+                                height: small ? 116 : 164,
+                                child: Center(
+                                  child: account.skinPreviewUrl != null &&
+                                          account.skinPreviewUrl!.startsWith('https://')
+                                      ? Image.network(
+                                          account.skinPreviewUrl!,
+                                          fit: BoxFit.contain,
+                                          errorBuilder: (_, __, ___) =>
+                                              _PixelCharacter(cape: account.type == LauncherAccountType.microsoft),
+                                        )
+                                      : _PixelCharacter(cape: account.type == LauncherAccountType.microsoft),
+                                ),
+                              ),
+                              if (account.type == LauncherAccountType.offline)
+                                Text(account.offlineSkinName,
+                                  style: const TextStyle(color: Colors.white70, fontSize: 10)),
+                            ]);
+                          },
                         ),
                       ])),
                     ),

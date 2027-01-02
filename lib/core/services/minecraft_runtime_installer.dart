@@ -143,7 +143,7 @@ class MinecraftRuntimeInstaller {
       ));
     }
 
-    var completed = 0;
+    var completed = 1;
     final total = tasks.length + 1;
     onProgress?.call(completed, total, assetIndexTask.label);
     for (final task in tasks) {
@@ -285,7 +285,7 @@ class MinecraftRuntimeInstaller {
       if (!entry.isFile) continue;
       final name = entry.name.replaceAll('\\', '/');
       if (name.isEmpty || name.startsWith('/') ||
-          name.split('/').any((part) => part == '..' || part == '.' || part.isEmpty)) {
+          name.split('/').any((part) => part == '..' || part == '.' || part.isEmpty || part.contains(':') || part.contains('\u0000'))) {
         continue;
       }
       final upperName = name.toUpperCase();
@@ -311,7 +311,7 @@ class MinecraftRuntimeInstaller {
     final normalized = relativePath.replaceAll('\\', '/');
     final segments = normalized.split('/');
     if (normalized.startsWith('/') ||
-        segments.any((part) => part.isEmpty || part == '.' || part == '..')) {
+        segments.any((part) => part.isEmpty || part == '.' || part == '..' || part.contains(':') || part.contains('\u0000'))) {
       throw const FormatException('Unsafe Minecraft download path.');
     }
     return File('${_gameDirectory.path}/${segments.join(Platform.pathSeparator)}');

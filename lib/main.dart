@@ -1757,7 +1757,7 @@ class _PixelCharacter extends StatelessWidget {
             width: 42, height: 59,
             decoration: BoxDecoration(
               color: const Color(0xFF338EC7),
-              border: Border.all(color: const Color(0xFF8ADFFF), width: 2))),
+              border: Border.all(color: const Color(0xFF8ADFFF), width: 2)))),
         Positioned(top: 0, child: Container(
           width: 38, height: 38,
           decoration: BoxDecoration(

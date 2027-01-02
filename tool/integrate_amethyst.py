@@ -97,13 +97,13 @@ def main() -> None:
     patch(
         "app_pojavlauncher/build.gradle",
         "        proguard {\n            initWith debug",
-        "        proguard {\n            matchingFallbacks = ['debug']\n            initWith debug",
+        "        proguard {\n            initWith debug\n            matchingFallbacks = ['debug']",
         "map Amethyst proguard build type to Flutter debug variant",
     )
     patch(
         "app_pojavlauncher/build.gradle",
         "        proguardNoDebug {\n            initWith proguard",
-        "        proguardNoDebug {\n            matchingFallbacks = ['debug']\n            initWith proguard",
+        "        proguardNoDebug {\n            initWith proguard\n            matchingFallbacks = ['debug']",
         "map Amethyst proguardNoDebug build type to Flutter debug variant",
     )
     patch(

@@ -15,4 +15,10 @@
     <string name="flash_settings_storage">Storage</string>
     <string name="flash_settings_controls">Controls</string>
     <string name="flash_settings_about">About FlashLauncher</string>
+    <string name="flash_account_avatar_description">Account avatar</string>
+    <string name="flash_instance_icon_description">Minecraft instance icon</string>
+    <string name="flash_open_instance">Open instance</string>
+    <string name="flash_settings_icon_description">Settings icon</string>
+    <string name="flash_open_settings">Open settings</string>
+    <string name="flash_profile_title">Selected profile</string>
 </resources>

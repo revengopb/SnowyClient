@@ -629,26 +629,45 @@ class _LobbyRightRail extends StatelessWidget {
           if (account?.type != LauncherAccountType.microsoft) {
             return const SizedBox.shrink();
           }
-          return _railSection('FRIENDS', [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFF11141B),
-                borderRadius: BorderRadius.circular(7),
-                border: Border.all(color: const Color(0xFF2A2D35)),
+          return Column(children: [
+            _railSection('FRIENDS', [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF11141B),
+                  borderRadius: BorderRadius.circular(7),
+                  border: Border.all(color: const Color(0xFF2A2D35)),
+                ),
+                child: const Column(children: [
+                  Icon(Icons.people_outline_rounded, color: muted, size: 22),
+                  SizedBox(height: 7),
+                  Text('No friends to show yet', style: TextStyle(
+                    color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                  SizedBox(height: 3),
+                  Text('Your Microsoft friends list will appear here.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: muted, fontSize: 8)),
+                ]),
               ),
-              child: const Column(children: [
-                Icon(Icons.people_outline_rounded, color: muted, size: 22),
-                SizedBox(height: 7),
-                Text('No friends to show yet', style: TextStyle(
-                  color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-                SizedBox(height: 3),
-                Text('Microsoft friends sync will appear here.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: muted, fontSize: 8)),
-              ]),
-            ),
+            ]),
+            const SizedBox(height: 9),
+            _railSection('CHAT', [
+              InkWell(
+                onTap: () => _showNotice(context,
+                  'Microsoft friend chat will be available after Microsoft account and friends integration.'),
+                borderRadius: BorderRadius.circular(7),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 13, horizontal: 8),
+                  child: Row(children: [
+                    Icon(Icons.chat_bubble_outline_rounded, color: ice, size: 18),
+                    SizedBox(width: 9),
+                    Expanded(child: Text('Open messages', style: TextStyle(fontSize: 10))),
+                    Icon(Icons.chevron_right_rounded, color: muted, size: 17),
+                  ]),
+                ),
+              ),
+            ]),
           ]);
         },
       ),
@@ -1588,8 +1607,8 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
   int selectedSkin = 0;
   int selectedCape = 0;
 
-  static const skins = ['Snow Explorer', 'Frost Knight', 'Aurora'];
-  static const capes = ['Snowfall', 'Ice Wings', 'Aurora Cape'];
+  static const skins = ['Steve', 'Alex', 'Imported skin'];
+  static const capes = ['No cape', 'Imported cape'];
 
   @override
   Widget build(BuildContext context) {
@@ -1668,15 +1687,15 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
             const SizedBox(height: 18),
             OutlinedButton.icon(
               onPressed: () => _showNotice(context,
-                tab == 0 ? 'Skin import will be added with file picker support.' :
-                  'Cape selection and account sync will be added in a future milestone.'),
+                tab == 0 ? 'Import a Minecraft skin PNG file (64×64 or 64×32). Skin lookup by username is not supported.' :
+                  'Import a cape PNG file. Cape lookup by username is not supported.'),
               icon: const Icon(Icons.add_rounded),
-              label: Text(tab == 0 ? 'Import skin' : 'Add cape'),
+              label: Text(tab == 0 ? 'Import skin PNG' : 'Import cape PNG'),
               style: OutlinedButton.styleFrom(foregroundColor: ice,
                 side: const BorderSide(color: Color(0xFF315879)),
                 padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 14))),
             const SizedBox(height: 14),
-            const Text('Sample cosmetics only. Account sync, skin upload and cape ownership checks are not connected yet.',
+            const Text('Choose Steve/Alex or import your own PNG skin and cape. Cosmetics are selected locally; Minecraft apply/upload integration is still pending.',
               style: TextStyle(color: muted, fontSize: 11)),
           ]),
         ),

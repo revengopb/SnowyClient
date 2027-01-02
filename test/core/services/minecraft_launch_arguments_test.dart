@@ -14,7 +14,7 @@ void main() {
       'assetIndex': {'id': '1.21'},
       'arguments': {
         'jvm': [
-          '-Djava.library.path=${natives_directory}',
+          r'-Djava.library.path=${natives_directory}',
           '-cp',
           r'${classpath}',
           {'rules': [{'action': 'allow', 'os': {'name': 'windows'}}], 'value': '-DwindowsOnly=true'},

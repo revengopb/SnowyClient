@@ -1,8 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:archive/archive.dart';
 import 'dart:ffi';
+
+import 'package:archive/archive.dart';
 
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
@@ -61,20 +62,20 @@ class MinecraftRuntimeInstaller {
       if (downloads is! Map<String, dynamic>) continue;
       final artifact = downloads['artifact'];
       if (artifact is Map<String, dynamic>) {
-      final path = artifact['path'];
-      final url = artifact['url'];
-      final hash = artifact['sha1'];
-      if (path is! String || path.isEmpty) {
-        throw const FormatException('A library artifact has no path.');
-      }
-      tasks.add(_DownloadTask(
-        url: _httpsUrl(url),
-        destination: _safeFile('libraries/$path'),
-        sha1: _requiredSha1(hash),
-        size: _optionalSize(artifact['size']),
-        label: 'Library $path',
-      ));
-      libraryCount++;
+        final path = artifact['path'];
+        final url = artifact['url'];
+        final hash = artifact['sha1'];
+        if (path is! String || path.isEmpty) {
+          throw const FormatException('A library artifact has no path.');
+        }
+        tasks.add(_DownloadTask(
+          url: _httpsUrl(url),
+          destination: _safeFile('libraries/$path'),
+          sha1: _requiredSha1(hash),
+          size: _optionalSize(artifact['size']),
+          label: 'Library $path',
+        ));
+        libraryCount++;
       }
 
       final nativeClassifier = _nativeClassifier(library['natives']);

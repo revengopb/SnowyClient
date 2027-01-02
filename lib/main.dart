@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -42,7 +43,17 @@ class LauncherAccountSession {
 final ValueNotifier<LauncherAccountSession?> activeLauncherAccount =
     ValueNotifier<LauncherAccountSession?>(null);
 
-void main() => runApp(const FlashLauncherApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (Platform.isAndroid) {
+    await SystemChrome.setPreferredOrientations(const [
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  }
+  runApp(const FlashLauncherApp());
+}
 
 const Color bg = Color(0xFF080E1B);
 const Color panel = Color(0xFF111C2E);
@@ -98,6 +109,54 @@ class _LauncherShellState extends State<LauncherShell> {
     _Destination('About', Icons.info_outline_rounded),
   ];
 
+  Future<void> _launchDefaultInstance() async {
+    var account = activeLauncherAccount.value;
+    if (account == null) {
+      await _showAddAccountDialog(context);
+      account = activeLauncherAccount.value;
+    }
+    if (account == null) return;
+    if (account.uuid.isEmpty || account.accessToken.isEmpty) {
+      _showNotice(context, 'This account is missing its launch credentials.');
+      return;
+    }
+    try {
+      final instances = await InstanceRepository().loadAll();
+      if (instances.isEmpty) {
+        setState(() => selected = 1);
+        _showNotice(context, 'Create a Minecraft instance first.');
+        return;
+      }
+      final instance = instances.first;
+      if (instance.loader.toLowerCase() != 'vanilla') {
+        _showNotice(context, 'The Android launch engine currently supports Vanilla only.');
+        setState(() => selected = 1);
+        return;
+      }
+      _showNotice(context, 'Starting ' + instance.name + '…');
+      final support = await getApplicationSupportDirectory();
+      final gameDirectory = Directory(
+        support.path + Platform.pathSeparator + 'flashlauncher' +
+        Platform.pathSeparator + 'game',
+      );
+      final service = MinecraftLaunchService();
+      try {
+        await service.launch(
+          instance: instance,
+          gameDirectory: gameDirectory,
+          username: account.playerName,
+          uuid: account.uuid,
+          accessToken: account.accessToken,
+          userType: account.userType,
+        );
+      } finally {
+        service.dispose();
+      }
+    } catch (error) {
+      _showNotice(context, 'Could not launch Minecraft: ' + error.toString());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
@@ -118,7 +177,7 @@ class _LauncherShellState extends State<LauncherShell> {
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 220),
                       child: selected == 0
-                          ? HomeScreen(key: const ValueKey('home'), onInstances: () => setState(() => selected = 1), onMods: () => setState(() => selected = 2), onWardrobe: () => setState(() => selected = 3), onSettings: () => setState(() => selected = 7))
+                          ? HomeScreen(key: const ValueKey('home'), onInstances: () => setState(() => selected = 1), onMods: () => setState(() => selected = 2), onWardrobe: () => setState(() => selected = 3), onSettings: () => setState(() => selected = 7), onPlay: _launchDefaultInstance)
                           : selected == 1
                               ? const InstancesScreen(key: ValueKey('instances'))
                               : selected == 3
@@ -327,11 +386,12 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback onMods;
   final VoidCallback onWardrobe;
   final VoidCallback onSettings;
-  const HomeScreen({super.key, required this.onInstances, required this.onMods, required this.onWardrobe, required this.onSettings});
+  final VoidCallback onPlay;
+  const HomeScreen({super.key, required this.onInstances, required this.onMods, required this.onWardrobe, required this.onSettings, required this.onPlay});
 
   @override
   Widget build(BuildContext context) {
-    final narrow = MediaQuery.of(context).size.width < 900;
+    final narrow = MediaQuery.of(context).size.width < 650;
     return Container(
       color: const Color(0xFF08090D),
       child: Stack(
@@ -359,8 +419,6 @@ class HomeScreen extends StatelessWidget {
 
   Widget _buildCompact(BuildContext context) => Column(
     children: [
-      _LobbyTopStrip(),
-      const SizedBox(height: 10),
       Expanded(child: _buildStage(context)),
       const SizedBox(height: 10),
       Row(children: [
@@ -384,7 +442,17 @@ class HomeScreen extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           child: Stack(
             children: [
-              const Positioned.fill(child: _WoodRoomBackdrop()),
+              const Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF172638), Color(0xFF090F19), Color(0xFF05080D)],
+                    ),
+                  ),
+                ),
+              ),
               Positioned.fill(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
@@ -496,7 +564,7 @@ class HomeScreen extends StatelessWidget {
                           SizedBox(
                             width: 164, height: 48,
                             child: FilledButton.icon(
-                              onPressed: onInstances,
+                              onPressed: onPlay,
                               style: FilledButton.styleFrom(
                                 backgroundColor: const Color(0xFF29BCEB),
                                 foregroundColor: const Color(0xFF07111B),

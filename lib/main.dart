@@ -389,30 +389,63 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback onWardrobe;
   final VoidCallback onSettings;
   final VoidCallback onPlay;
-  const HomeScreen({super.key, required this.onInstances, required this.onMods, required this.onWardrobe, required this.onSettings, required this.onPlay});
+
+  const HomeScreen({
+    super.key,
+    required this.onInstances,
+    required this.onMods,
+    required this.onWardrobe,
+    required this.onSettings,
+    required this.onPlay,
+  });
 
   @override
   Widget build(BuildContext context) {
-    // Use compact lobby layout on medium-width windows/tablets as well.
-    // The app shell may reserve space for the sidebar, reducing usable width.
-    final narrow = MediaQuery.of(context).size.width < 850;
+    final wide = MediaQuery.of(context).size.width >= 850;
     return Container(
-      color: const Color(0xFF08090D),
+      color: const Color(0xFF080B11),
       child: Stack(
         children: [
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF101A28), Color(0xFF090D14), Color(0xFF07090E)],
+                ),
+              ),
+            ),
+          ),
           SafeArea(
-            child: Padding(
-              padding: EdgeInsets.all(narrow ? 10 : 14),
-              child: narrow
-                  ? _buildCompact(context)
-                  : Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(flex: 7, child: _buildStage(context)),
-                        const SizedBox(width: 10),
-                        SizedBox(width: 190, child: _LobbyRightRail()),
-                      ],
-                    ),
+            child: Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(wide ? 18 : 10, 10, wide ? 18 : 10, 0),
+                  child: _LobbyTopStrip(),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(wide ? 18 : 12),
+                    child: wide
+                        ? Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                flex: 7,
+                                child: _buildMainColumn(context, wide: true),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                flex: 3,
+                                child: _buildSideColumn(context),
+                              ),
+                            ],
+                          )
+                        : _buildMainColumn(context, wide: false),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -420,166 +453,295 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildCompact(BuildContext context) => Column(
-    children: [
-      Expanded(child: _buildStage(context)),
-      const SizedBox(height: 10),
-      Row(children: [
-        Expanded(child: _LobbyQuickAction(icon: Icons.grid_view_rounded, label: 'PROFILES', onTap: onInstances)),
-        const SizedBox(width: 7),
-        Expanded(child: _LobbyQuickAction(icon: Icons.explore_rounded, label: 'EXPLORE', onTap: onMods)),
-        const SizedBox(width: 7),
-        Expanded(child: _LobbyQuickAction(icon: Icons.checkroom_rounded, label: 'WARDROBE', onTap: onWardrobe)),
-        const SizedBox(width: 7),
-        Expanded(child: _LobbyQuickAction(icon: Icons.settings_rounded, label: 'SETTINGS', onTap: onSettings)),
-      ]),
-    ],
-  );
-
-  Widget _buildStage(BuildContext context) => Column(
-    children: [
-      _LobbyTopStrip(),
-      const SizedBox(height: 9),
-      Expanded(
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: Stack(
+  Widget _buildMainColumn(BuildContext context, {required bool wide}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _LobbySectionLabel(
+          eyebrow: 'FLASHLAUNCHER  /  HOME',
+          title: 'Your game, ready.',
+          subtitle: 'Choose a profile and launch Minecraft Java Edition.',
+        ),
+        const SizedBox(height: 16),
+        Container(
+          padding: EdgeInsets.all(wide ? 26 : 20),
+          decoration: BoxDecoration(
+            color: const Color(0xFF101722),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF26384B)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF172638), Color(0xFF090F19), Color(0xFF05080D)],
+              Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF15364A),
+                      borderRadius: BorderRadius.circular(8),
                     ),
+                    child: const Icon(Icons.videogame_asset_rounded, color: Color(0xFF7DDCFF), size: 21),
                   ),
-                ),
-              ),
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black.withValues(alpha: 0.12),
-                        Colors.black.withValues(alpha: 0.08),
-                        Colors.black.withValues(alpha: 0.72),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('MINECRAFT JAVA EDITION',
+                          style: TextStyle(color: Color(0xFF8FA7BD), fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.w800)),
+                        SizedBox(height: 4),
+                        Text('Launch center',
+                          style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
                       ],
                     ),
                   ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF132A25),
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(color: const Color(0xFF285746)),
+                    ),
+                    child: const Text('JAVA',
+                      style: TextStyle(color: Color(0xFF83D6B2), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              const Divider(color: Color(0xFF253140), height: 1),
+              const SizedBox(height: 19),
+              const Text('SELECTED PROFILE',
+                style: TextStyle(color: Color(0xFF8FA7BD), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.3)),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Minecraft instance',
+                          style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+                        SizedBox(height: 4),
+                        Text('Select or manage your game version in Profiles.',
+                          style: TextStyle(color: Color(0xFF8D9AAA), fontSize: 11)),
+                      ],
+                    ),
+                  ),
+                  OutlinedButton(
+                    onPressed: onInstances,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFBCEBFF),
+                      side: const BorderSide(color: Color(0xFF35536B)),
+                      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+                    ),
+                    child: const Text('MANAGE', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.7)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 22),
+              SizedBox(
+                width: wide ? 220 : double.infinity,
+                height: 50,
+                child: FilledButton.icon(
+                  onPressed: onPlay,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF67D5F5),
+                    foregroundColor: const Color(0xFF06121B),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+                  ),
+                  icon: const Icon(Icons.play_arrow_rounded, size: 23),
+                  label: const Text('PLAY MINECRAFT',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1)),
                 ),
               ),
-              LayoutBuilder(builder: (context, constraints) {
-                final small = constraints.maxWidth < 570;
-                return Stack(
-                  children: [
-                    Positioned(
-                      top: 18, left: 0, right: 0,
-                      child: Center(child: Column(children: [
-                        ValueListenableBuilder<LauncherAccountSession?>(
-                          valueListenable: activeLauncherAccount,
-                          builder: (context, account, _) {
-                            if (account == null) {
-                              return Column(children: [
-                                const SizedBox(height: 18),
-                                const Icon(Icons.person_add_alt_1_rounded, color: Colors.white70, size: 35),
-                                const SizedBox(height: 8),
-                                const Text('No account added', style: TextStyle(
-                                  color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800,
-                                  shadows: [Shadow(color: Colors.black, blurRadius: 8)])),
-                                const SizedBox(height: 10),
-                                FilledButton.icon(
-                                  onPressed: () => _showAddAccountDialog(context),
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: const Color(0xFF29BCEB),
-                                    foregroundColor: const Color(0xFF07111B),
-                                  ),
-                                  icon: const Icon(Icons.add_rounded),
-                                  label: const Text('ADD ACCOUNT'),
-                                ),
-                              ]);
-                            }
-                            return Column(children: [
-                              Text(account.playerName, style: TextStyle(
-                                color: Colors.white,
-                                fontSize: small ? 17 : 20,
-                                fontWeight: FontWeight.w800,
-                                shadows: const [Shadow(color: Colors.black, blurRadius: 8)],
-                              )),
-                              const SizedBox(height: 5),
-                              SizedBox(
-                                width: small ? 78 : 112,
-                                height: small ? 116 : 164,
-                                child: Center(
-                                  child: account.skinPreviewUrl != null &&
-                                          account.skinPreviewUrl!.startsWith('https://')
-                                      ? Image.network(
-                                          account.skinPreviewUrl!,
-                                          fit: BoxFit.contain,
-                                          errorBuilder: (_, __, ___) =>
-                                              _PixelCharacter(cape: account.type == LauncherAccountType.microsoft),
-                                        )
-                                      : _PixelCharacter(cape: account.type == LauncherAccountType.microsoft),
-                                ),
-                              ),
-                              if (account.type == LauncherAccountType.offline)
-                                Text(account.offlineSkinName,
-                                  style: const TextStyle(color: Colors.white70, fontSize: 10)),
-                            ]);
-                          },
-                        ),
-                      ])),
-                    ),
-                    Positioned(
-                      left: 18, right: 18, bottom: 18,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(children: [
-                            const Flexible(child: Text('SELECTED INSTANCE', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.w800,
-                              letterSpacing: 1.2,
-                              shadows: [Shadow(color: Colors.black, blurRadius: 8)]))),
-                            const SizedBox(width: 4),
-                            const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white),
-                            const Spacer(),
-                            IconButton(
-                              tooltip: 'Choose profile',
-                              onPressed: onInstances,
-                              icon: const Icon(Icons.tune_rounded, color: Colors.white),
-                            ),
-                          ]),
-                          const Text('Choose a profile from Profiles', style: TextStyle(
-                            color: Color(0xFFD4D4D4), fontSize: 12,
-                            shadows: [Shadow(color: Colors.black, blurRadius: 7)])),
-                          const SizedBox(height: 10),
-                          SizedBox(
-                            width: 164, height: 48,
-                            child: FilledButton.icon(
-                              onPressed: onPlay,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: const Color(0xFF29BCEB),
-                                foregroundColor: const Color(0xFF07111B),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
-                              ),
-                              icon: const Icon(Icons.play_arrow_rounded, size: 24),
-                              label: const Text('Play', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                );
-              }),
             ],
           ),
         ),
-      ),
-      if (!MediaQuery.of(context).size.width.isFinite) const SizedBox.shrink(),
+        const SizedBox(height: 14),
+        _LobbySectionLabel(
+          eyebrow: 'LIBRARY',
+          title: 'Quick access',
+          subtitle: 'Manage your launcher content and preferences.',
+        ),
+        const SizedBox(height: 10),
+        GridView.count(
+          crossAxisCount: wide ? 2 : 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 9,
+          crossAxisSpacing: 9,
+          childAspectRatio: wide ? 2.9 : 2.35,
+          children: [
+            _LobbyDestination(icon: Icons.layers_outlined, title: 'Profiles', subtitle: 'Versions & instances', onTap: onInstances),
+            _LobbyDestination(icon: Icons.explore_outlined, title: 'Explore', subtitle: 'Mods & modpacks', onTap: onMods),
+            _LobbyDestination(icon: Icons.checkroom_outlined, title: 'Wardrobe', subtitle: 'Skins & capes', onTap: onWardrobe),
+            _LobbyDestination(icon: Icons.tune_rounded, title: 'Settings', subtitle: 'Launcher preferences', onTap: onSettings),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSideColumn(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFF101722),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFF26384B)),
+          ),
+          child: ValueListenableBuilder<LauncherAccountSession?>(
+            valueListenable: activeLauncherAccount,
+            builder: (context, account, _) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('PLAYER ACCOUNT',
+                    style: TextStyle(color: Color(0xFF8FA7BD), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+                  const SizedBox(height: 15),
+                  Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1B3042),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0xFF35536B)),
+                        ),
+                        child: const Icon(Icons.person_outline_rounded, color: Color(0xFFBCEBFF), size: 25),
+                      ),
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(account?.playerName ?? 'No account connected',
+                              maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 4),
+                            Text(account == null ? 'Sign in to continue' :
+                              (account.type == LauncherAccountType.microsoft ? 'Microsoft account' : 'Offline account'),
+                              style: const TextStyle(color: Color(0xFF8D9AAA), fontSize: 10)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 15),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _showAddAccountDialog(context),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFFBCEBFF),
+                        side: const BorderSide(color: Color(0xFF35536B)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      icon: Icon(account == null ? Icons.add_rounded : Icons.manage_accounts_outlined, size: 17),
+                      label: Text(account == null ? 'ADD ACCOUNT' : 'MANAGE ACCOUNT',
+                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFF101722),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFF26384B)),
+          ),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('FLASHLAUNCHER',
+                style: TextStyle(color: Color(0xFF8FA7BD), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+              SizedBox(height: 10),
+              Text('A focused home for your Minecraft Java setup.',
+                style: TextStyle(color: Colors.white, fontSize: 13, height: 1.45, fontWeight: FontWeight.w600)),
+              SizedBox(height: 8),
+              Text('Your profiles, content and launcher settings stay one tap away.',
+                style: TextStyle(color: Color(0xFF8D9AAA), fontSize: 10, height: 1.5)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _LobbySectionLabel extends StatelessWidget {
+  final String eyebrow;
+  final String title;
+  final String subtitle;
+  const _LobbySectionLabel({required this.eyebrow, required this.title, required this.subtitle});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(eyebrow, style: const TextStyle(color: Color(0xFF70CFF0), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+      const SizedBox(height: 5),
+      Text(title, style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+      const SizedBox(height: 4),
+      Text(subtitle, style: const TextStyle(color: Color(0xFF8D9AAA), fontSize: 11)),
     ],
+  );
+}
+
+class _LobbyDestination extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  const _LobbyDestination({required this.icon, required this.title, required this.subtitle, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: const Color(0xFF101722),
+    borderRadius: BorderRadius.circular(9),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(9),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: const Color(0xFF26384B)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: const Color(0xFF80D9F7), size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 3),
+                  Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Color(0xFF8D9AAA), fontSize: 9)),
+                ],
+              ),
+            ),
+            const Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFF71869A), size: 12),
+          ],
+        ),
+      ),
+    ),
   );
 }
 

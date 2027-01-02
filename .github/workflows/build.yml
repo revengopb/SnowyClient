@@ -61,7 +61,8 @@ jobs:
         run: python3 tool/prepare_mojo_runtime.py mojo
 
       - name: Build MojoLauncher full Android runtime
-        run: ./gradlew -p mojo :app_mojo:assembleFullDebug --stacktrace
+        working-directory: mojo
+        run: ./gradlew :app_mojo:assembleFullDebug --stacktrace
 
       - name: Upload FlashLauncher Android runtime APK
         uses: actions/upload-artifact@v4

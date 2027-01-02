@@ -14,31 +14,31 @@ permissions:
 
 jobs:
   android:
-    name: Android APK (Amethyst JVM + FlashLauncher UI)
+    name: Android APK (MojoLauncher native runtime)
     runs-on: ubuntu-22.04
     env:
       CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
     steps:
-      - name: Checkout FlashLauncher UI and services
+      - name: Checkout FlashLauncher
         uses: actions/checkout@v4
 
-      - name: Set up Flutter
+      - name: Validate Flutter UI project
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.0'
 
-      - name: Validate Flutter project
+      - name: Run Flutter validation
         run: |
           flutter pub get
           flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings
           flutter test
 
-      - name: Checkout Amethyst Android runtime
+      - name: Checkout MojoLauncher Android runtime
         uses: actions/checkout@v4
         with:
-          repository: revengopb/Amethyst-Android
-          ref: matelauncher-integration
-          path: amethyst
+          repository: MojoLauncher/MojoLauncher
+          ref: v3_openjdk
+          path: mojo
           submodules: recursive
 
       - name: Set up JDK 21
@@ -47,35 +47,25 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install MojoLauncher native build dependencies
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;3.22.1"
+          chmod +x mojo/gradlew
+
+      - name: Prepare MojoLauncher runtime with FlashLauncher branding
+        run: python3 tool/prepare_mojo_runtime.py mojo
+
+      - name: Build MojoLauncher full Android runtime
+        run: ./gradlew -p mojo :app_mojo:assembleFullDebug --stacktrace
+
+      - name: Upload FlashLauncher Android runtime APK
+        uses: actions/upload-artifact@v4
         with:
-          validate-wrappers: false
-          gradle-version: '9.6.1'
-
-      - name: Download Android Java 8 runtime assets
-        uses: dawidd6/action-download-artifact@v9
-        with:
-          workflow: build.yml
-          path: amethyst/app_pojavlauncher/src/main/assets/components/jre
-          workflow_conclusion: completed
-          repo: AngelAuraMC/angelauramc-openjdk-build
-          branch: buildjre8
-          name: jre8-pojav
-
-      - name: Integrate FlashLauncher UI with Amethyst runtime
-        run: python3 tool/integrate_amethyst.py amethyst
-
-      - name: Resolve embedded Flutter module packages
-        working-directory: amethyst/flash_ui
-        run: flutter pub get
-
-      - name: Build integrated Android APK
-        run: gradle -p amethyst :app_pojavlauncher:assembleDebug --stacktrace
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: flashlauncher-android-amethyst-apk
-          path: amethyst/app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk
+          name: flashlauncher-android-mojo-runtime
+          path: mojo/app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk
 
   windows:
     name: Windows Desktop

@@ -1,5 +1,5 @@
-name: snowyclient
-description: Original cross-platform Minecraft launcher UI
+name: flashlauncher
+description: FlashLauncher Minecraft launcher for Android and Windows
 publish_to: 'none'
 version: 0.1.0+1
 

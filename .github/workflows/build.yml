@@ -1,4 +1,4 @@
-name: SnowyClient Builds
+name: FlashLauncher Builds
 
 on:
   push:
@@ -17,8 +17,8 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.5'
-      - run: flutter create . --project-name snowyclient --platforms=android,windows
-      - run: sed -i 's/android:label="snowyclient"/android:label="SnowyClient"/' android/app/src/main/AndroidManifest.xml
+      - run: flutter create . --project-name flashlauncher --platforms=android,windows
+      - run: sed -i 's/android:label="flashlauncher"/android:label="FlashLauncher"/' android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
@@ -26,7 +26,7 @@ jobs:
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
-          name: snowyclient-android-apk
+          name: flashlauncher-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
 
   windows:
@@ -38,12 +38,12 @@ jobs:
         with:
           flutter-version: '3.47.5'
       - run: flutter config --enable-windows-desktop
-      - run: flutter create . --project-name snowyclient --platforms=android,windows
-      - run: (Get-Content windows/runner/main.cpp) -replace 'window\.Create\(".*?"', 'window.Create("SnowyClient"' | Set-Content windows/runner/main.cpp
+      - run: flutter create . --project-name flashlauncher --platforms=android,windows
+      - run: (Get-Content windows/runner/main.cpp) -replace 'window\.Create\(".*?"', 'window.Create("FlashLauncher"' | Set-Content windows/runner/main.cpp
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
       - run: flutter build windows --release
       - uses: actions/upload-artifact@v4
         with:
-          name: snowyclient-windows
+          name: flashlauncher-windows
           path: build/windows/x64/runner/Release/

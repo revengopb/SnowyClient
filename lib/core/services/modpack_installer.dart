@@ -34,7 +34,7 @@ class ModpackInstaller {
   final InstanceRepository _repository;
 
   static const _userAgent =
-      'SnowyClient/0.1.0 (https://github.com/revengopb/SnowyClient)';
+      'FlashLauncher/0.1.0 (https://github.com/revengopb/FlashLauncher)';
   static const int _maxArchiveBytes = 250 * 1024 * 1024;
   static const int _maxSingleFileBytes = 512 * 1024 * 1024;
 

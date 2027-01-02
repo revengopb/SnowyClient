@@ -51,7 +51,7 @@ class MinecraftVersionService {
   }
 
   static const _headers = {
-    'User-Agent': 'SnowyClient/0.1.0 (https://github.com/revengopb/SnowyClient)',
+    'User-Agent': 'FlashLauncher/0.1.0 (https://github.com/revengopb/FlashLauncher)',
     'Accept': 'application/json',
   };
 

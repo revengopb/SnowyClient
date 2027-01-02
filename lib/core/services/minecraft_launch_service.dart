@@ -3,6 +3,7 @@ import 'dart:io';
 import '../models/launcher_instance.dart';
 import 'game_launcher.dart';
 import 'java_runtime_service.dart';
+import 'java_runtime_installer.dart';
 import 'minecraft_launch_arguments.dart';
 import 'minecraft_runtime_installer.dart';
 import 'minecraft_version_service.dart';
@@ -19,16 +20,19 @@ class MinecraftLaunchService {
     MinecraftVersionService? versionService,
     GameLauncher? gameLauncher,
     JavaRuntimeService javaRuntimeService = const JavaRuntimeService(),
+    JavaRuntimeInstaller? javaRuntimeInstaller,
     MinecraftLaunchArgumentsBuilder argumentsBuilder =
         const MinecraftLaunchArgumentsBuilder(),
   })  : _versionService = versionService ?? MinecraftVersionService(),
         _gameLauncher = gameLauncher ?? DesktopProcessGameLauncher(),
         _javaRuntimeService = javaRuntimeService,
+        _javaRuntimeInstaller = javaRuntimeInstaller ?? JavaRuntimeInstaller(),
         _argumentsBuilder = argumentsBuilder;
 
   final MinecraftVersionService _versionService;
   final GameLauncher _gameLauncher;
   final JavaRuntimeService _javaRuntimeService;
+  final JavaRuntimeInstaller _javaRuntimeInstaller;
   final MinecraftLaunchArgumentsBuilder _argumentsBuilder;
 
   Future<MinecraftLaunchResult> launch({
@@ -56,7 +60,7 @@ class MinecraftLaunchService {
     }
 
     await gameDirectory.create(recursive: true);
-    onProgress?.call(0, 4, 'Finding Minecraft version');
+    onProgress?.call(0, 5, 'Finding Minecraft version');
     final manifest = await _versionService.getManifest();
     final version = manifest.versions.cast<MinecraftVersionEntry?>().firstWhere(
       (entry) => entry?.id == instance.minecraftVersion,
@@ -69,10 +73,10 @@ class MinecraftLaunchService {
       );
     }
 
-    onProgress?.call(1, 4, 'Reading version metadata');
+    onProgress?.call(1, 5, 'Reading version metadata');
     final metadata = await _versionService.getVersionMetadata(version);
 
-    onProgress?.call(2, 4, 'Downloading game files');
+    onProgress?.call(2, 5, 'Downloading game files');
     final installer = MinecraftRuntimeInstaller(gameDirectory: gameDirectory);
     late final MinecraftInstallResult installation;
     try {
@@ -84,11 +88,29 @@ class MinecraftLaunchService {
       installer.dispose();
     }
 
-    onProgress?.call(3, 4, 'Checking Java runtime');
-    final java = await _javaRuntimeService.resolve(
-      executable: javaExecutable,
-      requiredMajorVersion: metadata.javaMajorVersion ?? 8,
-    );
+    onProgress?.call(3, 5, 'Checking Java runtime');
+    final requiredJavaMajor = metadata.javaMajorVersion ?? 8;
+    late final JavaRuntimeInfo java;
+    try {
+      java = await _javaRuntimeService.resolve(
+        executable: javaExecutable,
+        requiredMajorVersion: requiredJavaMajor,
+      );
+    } on StateError {
+      if (javaExecutable != null && javaExecutable.trim().isNotEmpty) rethrow;
+      final runtimeRoot = Directory(
+        gameDirectory.path + Platform.pathSeparator + 'runtimes',
+      );
+      final installedJava = await _javaRuntimeInstaller.install(
+        majorVersion: requiredJavaMajor,
+        runtimeRoot: runtimeRoot,
+        onProgress: (message) => onProgress?.call(3, 5, message),
+      );
+      java = await _javaRuntimeService.resolve(
+        executable: installedJava.path,
+        requiredMajorVersion: requiredJavaMajor,
+      );
+    }
 
     final librariesDirectory = Directory(
       gameDirectory.path + Platform.pathSeparator + 'libraries',
@@ -122,7 +144,7 @@ class MinecraftLaunchService {
       }
     }
 
-    onProgress?.call(4, 4, 'Starting Minecraft');
+    onProgress?.call(4, 5, 'Starting Minecraft');
     await _gameLauncher.launch(
       instance,
       gameDirectory: gameDirectory.path,
@@ -137,7 +159,10 @@ class MinecraftLaunchService {
     );
   }
 
-  void dispose() => _versionService.dispose();
+  void dispose() {
+    _versionService.dispose();
+    _javaRuntimeInstaller.dispose();
+  }
 }
 
 class MinecraftLaunchResult {

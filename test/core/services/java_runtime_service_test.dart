@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:snowyclient/core/services/java_runtime_service.dart';
+import 'package:flashlauncher/core/services/java_runtime_service.dart';
 
 void main() {
   const service = JavaRuntimeService();

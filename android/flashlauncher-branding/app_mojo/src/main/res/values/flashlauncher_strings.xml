@@ -21,4 +21,6 @@
     <string name="flash_settings_icon_description">Settings icon</string>
     <string name="flash_open_settings">Open settings</string>
     <string name="flash_profile_title">Selected profile</string>
+    <string name="flash_modpack_icon_description">Modpack icon</string>
+    <string name="flash_profile_avatar_description">Profile avatar</string>
 </resources>

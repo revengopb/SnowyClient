@@ -1601,6 +1601,23 @@ class _InstancesScreenState extends State<InstancesScreen> {
                   ),
               ]),
               const SizedBox(height: 16),
+              if (launching) ...[
+                Row(children: [
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      launchStatus,
+                      style: const TextStyle(color: ice, fontSize: 12),
+                    ),
+                  ),
+                ]),
+                const SizedBox(height: 12),
+              ],
               if (loading)
                 const Center(child: Padding(
                   padding: EdgeInsets.all(28),

@@ -6,8 +6,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:snowyclient/core/services/minecraft_runtime_installer.dart';
-import 'package:snowyclient/core/services/minecraft_version_service.dart';
+import 'package:flashlauncher/core/services/minecraft_runtime_installer.dart';
+import 'package:flashlauncher/core/services/minecraft_version_service.dart';
 
 String hashOf(String value) => sha1.convert(utf8.encode(value)).toString();
 String hashBytes(List<int> value) => sha1.convert(value).toString();

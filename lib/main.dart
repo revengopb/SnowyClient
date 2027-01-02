@@ -275,12 +275,12 @@ class _Sidebar extends StatelessWidget {
             child: Row(children: [
               _SnowMark(),
               SizedBox(width: 12),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('FLASHLAUNCHER', style: TextStyle(
-                  fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
-                Text('MINECRAFT LAUNCHER', style: TextStyle(
-                  fontSize: 9, color: muted, letterSpacing: 1.1)),
-              ]),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('FLASHLAUNCHER', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(
+                  fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 0.6)),
+                Text('MINECRAFT LAUNCHER', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(
+                  fontSize: 8, color: muted, letterSpacing: 0.7)),
+              ])),
             ]),
           ),
           const Padding(
@@ -308,9 +308,9 @@ class _Sidebar extends StatelessWidget {
                         child: Row(children: [
                           Icon(item.icon, size: 19, color: active ? ice : muted),
                           const SizedBox(width: 13),
-                          Text(item.label, style: TextStyle(
+                          Expanded(child: Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(
                             color: active ? Colors.white : muted,
-                            fontWeight: active ? FontWeight.w700 : FontWeight.w500)),
+                            fontWeight: active ? FontWeight.w700 : FontWeight.w500))),
                           if (active) ...[
                             const Spacer(),
                             Container(width: 5, height: 5,
@@ -391,7 +391,7 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final narrow = MediaQuery.of(context).size.width < 560;
+    final narrow = MediaQuery.of(context).size.width < 650;
     return Container(
       color: const Color(0xFF08090D),
       child: Stack(
@@ -534,10 +534,10 @@ class HomeScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(children: [
-                            const Text('SELECTED INSTANCE', style: TextStyle(
+                            const Flexible(child: Text('SELECTED INSTANCE', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(
                               fontSize: 18, fontWeight: FontWeight.w800,
                               letterSpacing: 1.2,
-                              shadows: [Shadow(color: Colors.black, blurRadius: 8)])),
+                              shadows: [Shadow(color: Colors.black, blurRadius: 8)]))),
                             const SizedBox(width: 4),
                             const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white),
                             const Spacer(),

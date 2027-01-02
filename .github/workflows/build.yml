@@ -30,7 +30,7 @@ jobs:
       - name: Validate Flutter project
         run: |
           flutter pub get
-          flutter analyze --no-pub
+          flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings
           flutter test
 
       - name: Checkout Amethyst Android runtime

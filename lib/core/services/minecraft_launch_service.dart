@@ -110,6 +110,7 @@ class MinecraftLaunchService {
       userType: userType,
       versionType: version.type,
       maxMemoryMb: maxMemoryMb,
+      loggingConfigPath: installation.loggingConfigFile?.path,
     );
 
     for (final entry in configuration.classpath) {

@@ -159,7 +159,7 @@ def main() -> None:
         "            ExtraCore.setValue(ExtraConstants.RELEASE_TABLE, versions);\n"
         "            if (flashAutoLaunch) {\n"
         "                // Explicitly select the account saved by FlashHomeActivity.\n"
-        "                String flashUsername = getIntent().getStringExtra(\\"flashlauncher_username\\");\n"
+        "                String flashUsername = getIntent().getStringExtra(\"flashlauncher_username\");\n
         "                if (flashUsername != null) {\n"
         "                    for (int i = 1; i < mAccountSpinner.getCount(); i++) {\n"
         "                        Object item = mAccountSpinner.getItemAtPosition(i);\n"

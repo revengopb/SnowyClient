@@ -54,7 +54,7 @@ class DesktopProcessGameLauncher implements GameLauncher {
       );
     }
     if (_process != null) {
-      throw StateError('A SnowyClient game process is already running.');
+      throw StateError('A FlashLauncher game process is already running.');
     }
 
     final workingDirectory = Directory(gameDirectory);

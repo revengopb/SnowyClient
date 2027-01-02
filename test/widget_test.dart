@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:snowyclient/main.dart';
+import 'package:flashlauncher/main.dart';
 
 void main() {
-  testWidgets('SnowyClient application starts', (tester) async {
-    await tester.pumpWidget(const SnowyClientApp());
+  testWidgets('FlashLauncher application starts', (tester) async {
+    await tester.pumpWidget(const FlashLauncherApp());
     await tester.pump();
 
     expect(tester.takeException(), isNull);

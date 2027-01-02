@@ -169,7 +169,7 @@ def main() -> None:
         "                        }\n"
         "                    }\n"
         "                }\n"
-        "                ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true);\n"
+        "                mAccountSpinner.post(() -> ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true));\n"
         "            }\n"
         "        }, false);"
     )

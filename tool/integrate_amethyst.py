@@ -58,6 +58,13 @@ def main() -> None:
         "include the embedded Flutter module",
     )
     patch(
+        "app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/Tools.java",
+        'public static String APP_NAME = "Amethyst";',
+        'public static String APP_NAME = "FlashLauncher";',
+        "set native runtime branding",
+    )
+
+    patch(
         "app_pojavlauncher/build.gradle",
         "dependencies {",
         "dependencies {\n    implementation project(':flutter')",
@@ -163,7 +170,6 @@ FLASH_HOME_ACTIVITY = r'''package net.kdt.pojavlaunch;
 
 import android.content.Intent;
 import android.os.Build;
-import android.util.Patterns;
 
 import java.util.HashMap;
 import java.util.Map;

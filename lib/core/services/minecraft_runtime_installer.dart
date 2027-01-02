@@ -156,6 +156,29 @@ class MinecraftRuntimeInstaller {
       onProgress?.call(completed, total, task.label);
     }
 
+    final virtualAssets = decoded['virtual'] == true;
+    final mapToResources = decoded['map_to_resources'] == true;
+    if (virtualAssets || mapToResources) {
+      for (final entry in objects.entries) {
+        final objectName = entry.key;
+        if (objectName is! String || objectName.isEmpty) continue;
+        final object = entry.value;
+        if (object is! Map) continue;
+        final hash = _requiredSha1(object['hash']);
+        final source = _safeFile('assets/objects/${hash.substring(0, 2)}/$hash');
+        if (virtualAssets) {
+          final target = _safeFile('assets/virtual/$assetIndexId/$objectName');
+          await target.parent.create(recursive: true);
+          if (!await target.exists()) await source.copy(target.path);
+        }
+        if (mapToResources) {
+          final target = _safeFile('resources/$objectName');
+          await target.parent.create(recursive: true);
+          if (!await target.exists()) await source.copy(target.path);
+        }
+      }
+    }
+
     final nativesDirectory = _safeDirectory('versions/${metadata.id}/natives');
     var extractedNativeCount = 0;
     for (final nativeArchive in nativeArchives) {

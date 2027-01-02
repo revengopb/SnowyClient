@@ -109,7 +109,7 @@ class JavaRuntimeInstaller {
           : TarDecoder().decodeBytes(GZipDecoder().decodeBytes(archiveBytes));
       for (final entry in files) {
         if (!entry.isFile) continue;
-        final name = entry.name.replaceAll('\\\\', '/');
+        final name = entry.name.replaceAll('\\', '/');
         final segments = name.split('/');
         if (name.isEmpty ||
             name.startsWith('/') ||
@@ -118,7 +118,7 @@ class JavaRuntimeInstaller {
                 part == '.' ||
                 part == '..' ||
                 part.contains(':') ||
-                part.contains('\\u0000'))) {
+                part.contains('\u0000'))) {
           continue;
         }
         final output = File(

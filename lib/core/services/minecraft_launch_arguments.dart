@@ -27,6 +27,7 @@ class MinecraftLaunchArgumentsBuilder {
     int maxMemoryMb = 2048,
     String? clientId,
     String? xuid,
+    String? loggingConfigPath,
   }) {
     if (metadata.id != instance.minecraftVersion) {
       throw ArgumentError('Selected instance version does not match metadata.');
@@ -87,6 +88,17 @@ class MinecraftLaunchArgumentsBuilder {
         '-cp',
         classpath,
       ]);
+    }
+
+    final loggingClient = metadata.logging['client'];
+    final loggingArgument = loggingClient is Map
+        ? loggingClient['argument']
+        : null;
+    if (loggingArgument is String && loggingConfigPath != null) {
+      jvm.add(_substitute(
+        loggingArgument,
+        {...values, 'path': loggingConfigPath},
+      ));
     }
 
     final game = <String>[];

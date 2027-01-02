@@ -1454,6 +1454,8 @@ class _InstancesScreenState extends State<InstancesScreen> {
   String filter = 'All';
   bool loading = true;
   String? storageError;
+  bool launching = false;
+  String launchStatus = '';
 
   @override
   void initState() {

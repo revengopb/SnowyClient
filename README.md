@@ -1,11 +1,11 @@
-# SnowyClient
+# FlashLauncher
 
 An original Minecraft launcher project for Android and Windows.
 
 ## Project direction
 
 - Shared Flutter UI for Android and Windows.
-- Original SnowyClient lobby and navigation.
+- Original FlashLauncher lobby and navigation.
 - Platform-specific launcher services will be implemented separately.
 - No third-party launcher source code is copied into this project.
 

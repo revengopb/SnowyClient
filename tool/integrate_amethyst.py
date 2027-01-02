@@ -143,6 +143,18 @@ def main() -> None:
 
     patch(
         "app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/LauncherActivity.java",
+        "        bindViews();",
+        "        bindViews();\\n"
+        "        if (getIntent().getBooleanExtra(\\\"flashlauncher_autoplay\\\", false)) {\\n"
+        "            mFragmentView.setVisibility(View.GONE);\\n"
+        "            mSettingsButton.setVisibility(View.GONE);\\n"
+        "            mAccountSpinner.setVisibility(View.GONE);\\n"
+        "        }",
+        "hide the native Amethyst home UI during FlashLauncher auto-launch",
+    )
+
+    patch(
+        "app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/LauncherActivity.java",
         "new ContextAwareDoneListener(this, normalizedVersionId)",
         'new ContextAwareDoneListener(this, normalizedVersionId, '
         'getIntent().getBooleanExtra("flashlauncher_autoplay", false))',

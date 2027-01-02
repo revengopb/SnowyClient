@@ -1549,6 +1549,64 @@ class _InstancesScreenState extends State<InstancesScreen> {
     }
   }
 
+
+  Future<void> _launchInstance(LauncherInstance instance) async {
+    final account = activeLauncherAccount.value;
+    if (account == null) {
+      await _showAddAccountDialog(context);
+      return;
+    }
+    if (account.uuid.isEmpty || account.accessToken.isEmpty) {
+      _showNotice(context, 'This account is missing its launch credentials.');
+      return;
+    }
+    if (instance.loader.toLowerCase() != 'vanilla') {
+      _showNotice(context, 'Only Vanilla profiles are connected to the launch engine in this step.');
+      return;
+    }
+
+    setState(() {
+      launching = true;
+      launchStatus = 'Preparing ' + instance.name + '…';
+    });
+    final service = MinecraftLaunchService();
+    try {
+      final supportDirectory = await getApplicationSupportDirectory();
+      final gameDirectory = Directory(
+        supportDirectory.path + Platform.pathSeparator +
+        'flashlauncher' + Platform.pathSeparator + 'game',
+      );
+      await service.launch(
+        instance: instance,
+        gameDirectory: gameDirectory,
+        username: account.playerName,
+        uuid: account.uuid,
+        accessToken: account.accessToken,
+        userType: account.userType,
+        onProgress: (completed, total, step) {
+          if (!mounted) return;
+          setState(() => launchStatus = step);
+        },
+        onDownloadProgress: (completed, total, file) {
+          if (!mounted) return;
+          setState(() => launchStatus = 'Downloading ' + file +
+              ' (' + completed.toString() + '/' + total.toString() + ')');
+        },
+      );
+      if (mounted) _showNotice(context, 'Minecraft closed successfully.');
+    } catch (error) {
+      if (mounted) _showNotice(context, 'Could not launch Minecraft: ' + error.toString());
+    } finally {
+      service.dispose();
+      if (mounted) {
+        setState(() {
+          launching = false;
+          launchStatus = '';
+        });
+      }
+    }
+  }
+
   Future<void> _deleteInstance(LauncherInstance instance) async {
     try {
       await _repository.delete(instance.id);

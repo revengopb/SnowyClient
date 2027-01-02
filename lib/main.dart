@@ -1595,7 +1595,7 @@ class _InstancesScreenState extends State<InstancesScreen> {
               ' (' + completed.toString() + '/' + total.toString() + ')');
         },
       );
-      if (mounted) _showNotice(context, 'Minecraft closed successfully.');
+      if (mounted && !Platform.isAndroid) _showNotice(context, 'Minecraft closed successfully.');
     } catch (error) {
       if (mounted) _showNotice(context, 'Could not launch Minecraft: ' + error.toString());
     } finally {

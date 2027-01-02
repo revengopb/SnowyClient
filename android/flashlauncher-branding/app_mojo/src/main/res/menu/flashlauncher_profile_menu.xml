@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><menu xmlns:android="http://schemas.android.com/apk/res/android"><item android:id="@+id/flash_profile_select" android:title="@string/global_select"/><item android:id="@+id/flash_profile_edit" android:title="@string/global_edit"/><item android:id="@+id/flash_profile_remove" android:title="@string/global_remove"/></menu>

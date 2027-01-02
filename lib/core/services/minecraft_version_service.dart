@@ -123,6 +123,7 @@ class MinecraftVersionMetadata {
     required this.arguments,
     required this.assetIndex,
     required this.downloads,
+    required this.logging,
     required this.libraries,
     required this.javaMajorVersion,
   });
@@ -133,6 +134,7 @@ class MinecraftVersionMetadata {
   final Map<String, dynamic> arguments;
   final Map<String, dynamic> assetIndex;
   final Map<String, dynamic> downloads;
+  final Map<String, dynamic> logging;
   final List<Map<String, dynamic>> libraries;
   final int? javaMajorVersion;
 
@@ -146,6 +148,7 @@ class MinecraftVersionMetadata {
       arguments: json['arguments'] as Map<String, dynamic>? ?? const {},
       assetIndex: json['assetIndex'] as Map<String, dynamic>? ?? const {},
       downloads: json['downloads'] as Map<String, dynamic>? ?? const {},
+      logging: json['logging'] as Map<String, dynamic>? ?? const {},
       libraries: rawLibraries.whereType<Map<String, dynamic>>().toList(growable: false),
       javaMajorVersion: javaVersion?['majorVersion'] as int?,
     );

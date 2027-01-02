@@ -160,7 +160,7 @@ class _LauncherShellState extends State<LauncherShell> {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
-      final wide = constraints.maxWidth >= 850;
+      final wide = constraints.maxWidth >= 720;
       return Scaffold(
         body: Row(
           children: [
@@ -262,7 +262,7 @@ class _Sidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 232,
+      width: 184,
       decoration: const BoxDecoration(
         color: Color(0xFF0C1525),
         border: Border(right: BorderSide(color: Color(0xFF1C2B40))),
@@ -351,8 +351,8 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 70,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      height: 52,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: const BoxDecoration(
         color: bg,
         border: Border(bottom: BorderSide(color: Color(0xFF17263A))),
@@ -391,7 +391,7 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final narrow = MediaQuery.of(context).size.width < 650;
+    final narrow = MediaQuery.of(context).size.width < 560;
     return Container(
       color: const Color(0xFF08090D),
       child: Stack(
@@ -406,7 +406,7 @@ class HomeScreen extends StatelessWidget {
                       children: [
                         Expanded(flex: 7, child: _buildStage(context)),
                         const SizedBox(width: 10),
-                        SizedBox(width: 245, child: _LobbyRightRail()),
+                        SizedBox(width: 190, child: _LobbyRightRail()),
                       ],
                     ),
             ),

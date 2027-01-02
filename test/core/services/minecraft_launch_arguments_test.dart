@@ -12,6 +12,11 @@ void main() {
       'mainClass': 'net.minecraft.client.main.Main',
       'javaVersion': {'majorVersion': 21},
       'assetIndex': {'id': '1.21'},
+      'logging': {
+        'client': {
+          'argument': r'-Dlog4j.configurationFile=${path}',
+        },
+      },
       'arguments': {
         'jvm': [
           r'-Djava.library.path=${natives_directory}',
@@ -56,6 +61,7 @@ void main() {
         uuid: '12345678-1234-1234-1234-123456789abc',
         accessToken: 'test-token',
         javaExecutable: 'java',
+        loggingConfigPath: '${root.path}/assets/log_configs/client.xml',
       );
 
       expect(config.mainClass, 'net.minecraft.client.main.Main');
@@ -64,6 +70,7 @@ void main() {
       expect(config.arguments, contains(root.path));
       expect(config.arguments, contains('12345678123412341234123456789abc'));
       expect(config.arguments, contains('test-token'));
+      expect(config.arguments, contains('-Dlog4j.configurationFile=${root.path}/assets/log_configs/client.xml'));
       expect(config.arguments, isNot(contains(r'${auth_player_name}')));
       expect(config.classpath.length, 2);
       expect(config.classpath.last, contains('lib-1.jar'));

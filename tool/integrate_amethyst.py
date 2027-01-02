@@ -128,7 +128,7 @@ def main() -> None:
         '        <activity\n            android:name=".FlashHomeActivity"\n'
         '            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"\n'
         '            android:hardwareAccelerated="true"\n'
-        '            android:screenOrientation="sensorLandscape"\n'
+        '            android:screenOrientation="portrait"\n'
         '            android:windowSoftInputMode="adjustResize" />\n'
         '        <activity\n            android:name=".LauncherActivity"',
         "register FlashLauncher Flutter activity",

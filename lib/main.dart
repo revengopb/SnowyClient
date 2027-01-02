@@ -34,7 +34,7 @@ class LauncherAccountSession {
 final ValueNotifier<LauncherAccountSession?> activeLauncherAccount =
     ValueNotifier<LauncherAccountSession?>(null);
 
-void main() => runApp(const SnowyClientApp());
+void main() => runApp(const FlashLauncherApp());
 
 const Color bg = Color(0xFF080E1B);
 const Color panel = Color(0xFF111C2E);
@@ -42,15 +42,15 @@ const Color panelSoft = Color(0xFF17263B);
 const Color ice = Color(0xFF69D8FF);
 const Color muted = Color(0xFF91A4BB);
 
-class SnowyClientApp extends StatelessWidget {
-  const SnowyClientApp({super.key});
+class FlashLauncherApp extends StatelessWidget {
+  const FlashLauncherApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<Color>(
       valueListenable: snowyAccent,
       builder: (context, accent, _) => MaterialApp(
-      title: 'SnowyClient',
+      title: 'FlashLauncher',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
@@ -209,7 +209,7 @@ class _Sidebar extends StatelessWidget {
               _SnowMark(),
               SizedBox(width: 12),
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('SNOWYCLIENT', style: TextStyle(
+                Text('FLASHLAUNCHER', style: TextStyle(
                   fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
                 Text('MINECRAFT LAUNCHER', style: TextStyle(
                   fontSize: 9, color: muted, letterSpacing: 1.1)),
@@ -291,7 +291,7 @@ class _TopBar extends StatelessWidget {
         border: Border(bottom: BorderSide(color: Color(0xFF17263A))),
       ),
       child: Row(children: [
-        const Text('SNOWY / ', style: TextStyle(color: muted, fontSize: 12)),
+        const Text('FLASH / ', style: TextStyle(color: muted, fontSize: 12)),
         const Text('Launcher', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
         const Spacer(),
         Container(
@@ -482,7 +482,7 @@ class HomeScreen extends StatelessWidget {
                               icon: const Icon(Icons.tune_rounded, color: Colors.white),
                             ),
                           ]),
-                          const Text('1.21.11 · SnowyClient', style: TextStyle(
+                          const Text('1.21.11 · FlashLauncher', style: TextStyle(
                             color: Color(0xFFD4D4D4), fontSize: 12,
                             shadows: [Shadow(color: Colors.black, blurRadius: 7)])),
                           const SizedBox(height: 10),
@@ -527,7 +527,7 @@ class _LobbyTopStrip extends StatelessWidget {
     child: Row(children: [
       const _SnowMark(),
       const SizedBox(width: 10),
-      const Text('SNOWYCLIENT', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 0.8)),
+      const Text('FLASHLAUNCHER', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 0.8)),
       const Spacer(),
       const Icon(Icons.notifications_none_rounded, color: muted, size: 19),
       const SizedBox(width: 13),
@@ -699,7 +699,7 @@ class _LobbyRightRail extends StatelessWidget {
               children: [
                 Icon(Icons.ac_unit_rounded, color: ice, size: 30),
                 SizedBox(height: 8),
-                Text('SNOWYCLIENT', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                Text('FLASHLAUNCHER', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
                 Text('Updates coming soon', style: TextStyle(color: muted, fontSize: 10)),
               ],
             )),
@@ -1144,7 +1144,7 @@ class _NewsCard extends StatelessWidget {
         const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('A fresh start', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
           SizedBox(height: 4),
-          Text('SnowyClient is getting ready for its first release.',
+          Text('FlashLauncher is getting ready for its first release.',
             style: TextStyle(color: muted, fontSize: 12)),
         ])),
         const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: muted),
@@ -1201,7 +1201,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const SizedBox(height: 8),
             const Text('Appearance & themes', style: TextStyle(fontSize: 29, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
-            const Text('Choose an accent palette for your SnowyClient interface.',
+            const Text('Choose an accent palette for your FlashLauncher interface.',
               style: TextStyle(color: muted, fontSize: 13)),
             const SizedBox(height: 22),
             Container(
@@ -1261,7 +1261,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _SnowMark(),
                   SizedBox(width: 12),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('SnowyClient', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    Text('FlashLauncher', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                     SizedBox(height: 3),
                     Text('Original Minecraft launcher', style: TextStyle(color: muted, fontSize: 11)),
                   ])),
@@ -1874,7 +1874,7 @@ class _ModpacksScreenState extends State<ModpacksScreen> {
         'facets': jsonEncode([['project_type:modpack']]),
       });
       final response = await http.get(uri, headers: {
-        'User-Agent': 'SnowyClient/0.1.0 (https://github.com/revengopb/SnowyClient)',
+        'User-Agent': 'FlashLauncher/0.1.0 (https://github.com/revengopb/FlashLauncher)',
       }).timeout(const Duration(seconds: 25));
       if (response.statusCode != 200) {
         throw Exception('Modrinth search returned HTTP ${response.statusCode}.');
@@ -1903,7 +1903,7 @@ class _ModpacksScreenState extends State<ModpacksScreen> {
     try {
       final versionsUri = Uri.https('api.modrinth.com', '/v2/project/${pack.id}/version');
       final versionsResponse = await http.get(versionsUri, headers: {
-        'User-Agent': 'SnowyClient/0.1.0 (https://github.com/revengopb/SnowyClient)',
+        'User-Agent': 'FlashLauncher/0.1.0 (https://github.com/revengopb/FlashLauncher)',
       }).timeout(const Duration(seconds: 25));
       if (versionsResponse.statusCode != 200) {
         throw Exception('Could not get modpack versions (HTTP ${versionsResponse.statusCode}).');

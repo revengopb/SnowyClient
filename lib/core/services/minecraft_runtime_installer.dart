@@ -254,7 +254,7 @@ class MinecraftRuntimeInstaller {
   }
 
   bool _matchesArchitecture(String value) {
-    final arch = Abi.current().name.toLowerCase();
+    final arch = Abi.current().toString().toLowerCase();
     if (value == 'x86') return arch.contains('ia32') || arch == 'androidarm';
     if (value == 'x86_64') return arch.contains('x64') || arch.contains('x86_64');
     return arch.contains(value.toLowerCase());

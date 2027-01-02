@@ -25,7 +25,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.5'
+          flutter-version: '3.50.0'
 
       - name: Validate Flutter project
         run: |
@@ -84,7 +84,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.5'
+          flutter-version: '3.50.0'
       - run: flutter config --enable-windows-desktop
       - run: flutter create . --project-name flashlauncher --platforms=android,windows
       - run: (Get-Content windows/runner/main.cpp) -replace 'window\.Create\(".*?"', 'window.Create("FlashLauncher"' | Set-Content windows/runner/main.cpp

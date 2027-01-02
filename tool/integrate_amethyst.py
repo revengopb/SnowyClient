@@ -149,6 +149,8 @@ def main() -> None:
     # There are separate debug and release resValue declarations.
     build_gradle = AMETHYST / "app_pojavlauncher/build.gradle"
     build_text = build_gradle.read_text(encoding="utf-8")
+    build_text = build_text.replace('resValue "string", "app_name", "MateLauncher"',
+                                    'resValue "string", "app_name", "FlashLauncher"')
     build_text = build_text.replace('resValue "string", "app_short_name", "MateLauncher"',
                                     'resValue "string", "app_short_name", "FlashLauncher"')
     build_gradle.write_text(build_text, encoding="utf-8")
@@ -224,7 +226,7 @@ public class FlashHomeActivity extends FlutterActivity {
                 return;
             }
 
-            MinecraftAccount account = new MinecraftAccount();
+            new java.io.File(Tools.DIR_ACCOUNT_NEW).mkdirs();\n            MinecraftAccount account = new MinecraftAccount();
             account.username = username;
             account.profileId = uuid;
             account.accessToken = "0";

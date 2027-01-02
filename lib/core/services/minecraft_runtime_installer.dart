@@ -148,13 +148,20 @@ class MinecraftRuntimeInstaller {
     }
 
     var completed = 1;
+    var nextTask = 0;
     final total = tasks.length + 1;
     onProgress?.call(completed, total, assetIndexTask.label);
-    for (final task in tasks) {
-      await _download(task);
-      completed++;
-      onProgress?.call(completed, total, task.label);
-    }
+    final workerCount = tasks.length < 6 ? tasks.length : 6;
+    await Future.wait(List.generate(workerCount, (_) async {
+      while (true) {
+        final taskIndex = nextTask++;
+        if (taskIndex >= tasks.length) return;
+        final task = tasks[taskIndex];
+        await _download(task);
+        completed++;
+        onProgress?.call(completed, total, task.label);
+      }
+    }));
 
     final virtualAssets = decoded['virtual'] == true;
     final mapToResources = decoded['map_to_resources'] == true;
@@ -229,7 +236,7 @@ class MinecraftRuntimeInstaller {
 
       final sink = temporary.openWrite();
       try {
-        await response.stream.pipe(sink);
+        await response.stream.timeout(const Duration(minutes: 2)).pipe(sink);
       } catch (_) {
         await sink.close();
         rethrow;

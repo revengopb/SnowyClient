@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="flash_bg">#07111E</color>
+    <color name="flash_surface">#101D2D</color>
+    <color name="flash_surface_raised">#172A40</color>
+    <color name="flash_primary">#69D8FF</color>
+    <color name="flash_primary_dark">#287EAA</color>
+    <color name="flash_text">#F3F8FC</color>
+    <color name="flash_text_muted">#91A4BB</color>
+    <color name="flash_outline">#29445E</color>
+    <color name="flash_launcher_icon_background">#07111E</color>
+</resources>

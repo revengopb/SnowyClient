@@ -6,11 +6,13 @@ FlashLauncher display branding. The upstream LGPL license/source is retained.
 """
 from __future__ import annotations
 
+import shutil
 import sys
 from pathlib import Path
 
 ROOT = Path.cwd()
 MOJO = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "mojo"
+BRANDING_RES = ROOT / "android" / "flashlauncher-branding" / "app_mojo" / "src" / "main" / "res"
 
 
 def replace_once(path: str, old: str, new: str, description: str) -> None:
@@ -49,7 +51,19 @@ def main() -> None:
         "<string name=\"error_fatal\">FlashLauncher has unexpectedly crashed</string>",
         "fatal error branding",
     )
-    print("MojoLauncher Android runtime prepared with FlashLauncher branding.")
+    replace_once(
+        "app_mojo/src/main/AndroidManifest.xml",
+        'android:theme="@style/MojoLauncher.AppTheme"',
+        'android:theme="@style/FlashLauncher.AppTheme"',
+        "FlashLauncher native theme",
+    )
+
+    if not BRANDING_RES.is_dir():
+        raise SystemExit(f"FlashLauncher Android resource overlay is missing: {BRANDING_RES}")
+    shutil.copytree(BRANDING_RES, MOJO / "app_mojo/src/main/res", dirs_exist_ok=True)
+
+    print("MojoLauncher Android runtime prepared with FlashLauncher branding and native resources.")
+    print(f"Applied Android resource overlay from: {BRANDING_RES}")
     print("Upstream runtime code and LICENSE are preserved.")
 
 

@@ -226,7 +226,8 @@ public class FlashHomeActivity extends FlutterActivity {
                 return;
             }
 
-            new java.io.File(Tools.DIR_ACCOUNT_NEW).mkdirs();\n            MinecraftAccount account = new MinecraftAccount();
+            new java.io.File(Tools.DIR_ACCOUNT_NEW).mkdirs();
+            MinecraftAccount account = new MinecraftAccount();
             account.username = username;
             account.profileId = uuid;
             account.accessToken = "0";

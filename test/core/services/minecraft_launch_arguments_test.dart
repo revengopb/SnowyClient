@@ -1,0 +1,107 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:snowyclient/core/models/launcher_instance.dart';
+import 'package:snowyclient/core/services/minecraft_launch_arguments.dart';
+import 'package:snowyclient/core/services/minecraft_version_service.dart';
+
+void main() {
+  test('builds modern JVM and game arguments from version metadata', () {
+    final metadata = MinecraftVersionMetadata.fromJson({
+      'id': '1.21.4',
+      'mainClass': 'net.minecraft.client.main.Main',
+      'javaVersion': {'majorVersion': 21},
+      'assetIndex': {'id': '1.21'},
+      'arguments': {
+        'jvm': [
+          '-Djava.library.path=${natives_directory}',
+          '-cp',
+          '${classpath}',
+          {'rules': [{'action': 'allow', 'os': {'name': 'windows'}}], 'value': '-DwindowsOnly=true'},
+          {'rules': [{'action': 'disallow', 'os': {'name': 'windows'}}], 'value': '-DnotWindows=true'}
+        ],
+        'game': [
+          '--username', '${auth_player_name}',
+          '--gameDir', '${game_directory}',
+          '--assetsDir', '${assets_root}',
+          '--assetIndex', '${assets_index_name}',
+          '--uuid', '${auth_uuid}',
+          '--accessToken', '${auth_access_token}',
+          '--version', '${version_name}',
+        ],
+      },
+      'downloads': {'client': {'url': 'https://example.invalid/client.jar', 'sha1': 'a' * 40}},
+      'libraries': [
+        {'rules': [{'action': 'allow'}], 'downloads': {'artifact': {'path': 'org/example/lib/1/lib-1.jar'}}},
+        {'rules': [{'action': 'disallow'}], 'downloads': {'artifact': {'path': 'org/example/no/1/no-1.jar'}}},
+      ],
+    });
+
+    final root = Directory.systemTemp.createTempSync('snowy-args-');
+    try {
+      final instance = LauncherInstance(
+        id: 'test',
+        name: 'Test',
+        minecraftVersion: '1.21.4',
+        createdAt: DateTime.utc(2027),
+      );
+      final config = const MinecraftLaunchArgumentsBuilder().build(
+        instance: instance,
+        metadata: metadata,
+        gameDirectory: root,
+        librariesDirectory: Directory('${root.path}/libraries'),
+        assetsDirectory: Directory('${root.path}/assets'),
+        nativesDirectory: Directory('${root.path}/natives'),
+        username: 'SnowPlayer',
+        uuid: '12345678-1234-1234-1234-123456789abc',
+        accessToken: 'test-token',
+        javaExecutable: 'java',
+      );
+
+      expect(config.mainClass, 'net.minecraft.client.main.Main');
+      expect(config.arguments, contains('--username'));
+      expect(config.arguments, contains('SnowPlayer'));
+      expect(config.arguments, contains(root.path));
+      expect(config.arguments, contains('12345678123412341234123456789abc'));
+      expect(config.arguments, contains('test-token'));
+      expect(config.arguments, isNot(contains('${auth_player_name}')));
+      expect(config.classpath.length, 2);
+      expect(config.classpath.last, contains('lib-1.jar'));
+      expect(config.classpath.any((path) => path.contains('no-1.jar')), isFalse);
+    } finally {
+      root.deleteSync(recursive: true);
+    }
+  });
+
+  test('rejects account data missing from launch request', () {
+    final metadata = MinecraftVersionMetadata.fromJson({
+      'id': '1.21.4',
+      'mainClass': 'example.Main',
+      'assetIndex': {'id': '1.21'},
+      'arguments': {'jvm': [], 'game': []},
+    });
+    final root = Directory.systemTemp.createTempSync('snowy-args-');
+    final instance = LauncherInstance(
+      id: 'test',
+      name: 'Test',
+      minecraftVersion: '1.21.4',
+      createdAt: DateTime.utc(2027),
+    );
+    expect(
+      () => const MinecraftLaunchArgumentsBuilder().build(
+        instance: instance,
+        metadata: metadata,
+        gameDirectory: root,
+        librariesDirectory: Directory('${root.path}/libraries'),
+        assetsDirectory: Directory('${root.path}/assets'),
+        nativesDirectory: Directory('${root.path}/natives'),
+        username: '',
+        uuid: '',
+        accessToken: '',
+        javaExecutable: 'java',
+      ),
+      throwsFormatException,
+    );
+    root.deleteSync(recursive: true);
+  });
+}

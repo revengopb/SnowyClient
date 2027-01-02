@@ -12,6 +12,19 @@ import 'core/storage/instance_repository.dart';
 final ValueNotifier<Color> snowyAccent = ValueNotifier<Color>(const Color(0xFF69D8FF));
 final ValueNotifier<String> snowyThemeName = ValueNotifier<String>('Midnight Ice');
 
+
+enum LauncherAccountType { microsoft, offline }
+
+class LauncherAccountSession {
+  final LauncherAccountType type;
+  final String playerName;
+  const LauncherAccountSession({required this.type, required this.playerName});
+}
+
+/// Null until the player signs in. Auth flows should update this notifier.
+final ValueNotifier<LauncherAccountSession?> activeLauncherAccount =
+    ValueNotifier<LauncherAccountSession?>(null);
+
 void main() => runApp(const SnowyClientApp());
 
 const Color bg = Color(0xFF080E1B);
@@ -387,12 +400,17 @@ class HomeScreen extends StatelessWidget {
                     Positioned(
                       top: 18, left: 0, right: 0,
                       child: Center(child: Column(children: [
-                        Text('whoap', style: TextStyle(
-                          color: Colors.white,
-                          fontSize: small ? 17 : 20,
-                          fontWeight: FontWeight.w800,
-                          shadows: const [Shadow(color: Colors.black, blurRadius: 8)],
-                        )),
+                        ValueListenableBuilder<LauncherAccountSession?>(
+                          valueListenable: activeLauncherAccount,
+                          builder: (context, account, _) => account == null
+                              ? const SizedBox.shrink()
+                              : Text(account.playerName, style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: small ? 17 : 20,
+                                  fontWeight: FontWeight.w800,
+                                  shadows: const [Shadow(color: Colors.black, blurRadius: 8)],
+                                )),
+                        ),
                         const SizedBox(height: 5),
                         Container(
                           width: small ? 78 : 112,
@@ -471,12 +489,18 @@ class _LobbyTopStrip extends StatelessWidget {
       const Spacer(),
       const Icon(Icons.notifications_none_rounded, color: muted, size: 19),
       const SizedBox(width: 13),
-      const CircleAvatar(radius: 12, backgroundColor: Color(0xFF29394B),
-        child: Icon(Icons.person, size: 15, color: Colors.white)),
-      const SizedBox(width: 7),
-      const Text('Guest', style: TextStyle(fontSize: 11, color: Colors.white)),
-      const SizedBox(width: 8),
-      const Icon(Icons.keyboard_arrow_down_rounded, color: muted, size: 18),
+      ValueListenableBuilder<LauncherAccountSession?>(
+        valueListenable: activeLauncherAccount,
+        builder: (context, account, _) => Row(mainAxisSize: MainAxisSize.min, children: [
+          const CircleAvatar(radius: 12, backgroundColor: Color(0xFF29394B),
+            child: Icon(Icons.person, size: 15, color: Colors.white)),
+          const SizedBox(width: 7),
+          Text(account?.playerName ?? 'Add Account',
+            style: const TextStyle(fontSize: 11, color: Colors.white)),
+          const SizedBox(width: 8),
+          const Icon(Icons.keyboard_arrow_down_rounded, color: muted, size: 18),
+        ]),
+      ),
     ]),
   );
 }
@@ -557,11 +581,35 @@ class _LobbyRightRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      _railSection('FRIENDS  •  3', [
-        _FriendRow(name: 'FrostPlayer', status: 'Playing Minecraft'),
-        _FriendRow(name: 'BlockBuilder', status: 'Main Menu'),
-        _FriendRow(name: 'SnowFox', status: 'Do Not Disturb'),
-      ]),
+      ValueListenableBuilder<LauncherAccountSession?>(
+        valueListenable: activeLauncherAccount,
+        builder: (context, account, _) {
+          if (account?.type != LauncherAccountType.microsoft) {
+            return const SizedBox.shrink();
+          }
+          return _railSection('FRIENDS', [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF11141B),
+                borderRadius: BorderRadius.circular(7),
+                border: Border.all(color: const Color(0xFF2A2D35)),
+              ),
+              child: const Column(children: [
+                Icon(Icons.people_outline_rounded, color: muted, size: 22),
+                SizedBox(height: 7),
+                Text('No friends to show yet', style: TextStyle(
+                  color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                SizedBox(height: 3),
+                Text('Microsoft friends sync will appear here.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: muted, fontSize: 8)),
+              ]),
+            ),
+          ]);
+        },
+      ),
       const SizedBox(height: 9),
       _railSection('SERVERS', [
         _ServerRow(name: 'Community SMP', online: '223 online'),

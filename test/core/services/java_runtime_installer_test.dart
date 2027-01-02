@@ -17,8 +17,9 @@ void main() {
       if (await temp.exists()) await temp.delete(recursive: true);
     });
 
+    final javaBytes = utf8.encode('java-binary');
     final archive = Archive()
-      ..addFile(ArchiveFile('temurin-jre/bin/java', 10, utf8.encode('java-binary')));
+      ..addFile(ArchiveFile('temurin-jre/bin/java', javaBytes.length, javaBytes));
     final archiveBytes = ZipEncoder().encode(archive);
     final checksum = sha256.convert(archiveBytes).toString();
 

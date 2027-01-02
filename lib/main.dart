@@ -454,12 +454,6 @@ class HomeScreen extends StatelessWidget {
                         fontWeight: FontWeight.w900, letterSpacing: 1.6)),
                     const SizedBox(height: 9),
                     _MojoStyleMenuButton(
-                      icon: Icons.public,
-                      title: 'News & Updates',
-                      subtitle: 'Latest launcher information',
-                      onTap: onMods,
-                    ),
-                    _MojoStyleMenuButton(
                       icon: Icons.gamepad_outlined,
                       title: 'Profiles & Versions',
                       subtitle: 'Select or manage Minecraft versions',

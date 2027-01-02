@@ -62,6 +62,12 @@ def main() -> None:
         raise SystemExit("Failed to configure the embedded Flutter module metadata.")
     module_pubspec.write_text(module_pub_text, encoding="utf-8")
 
+    gradle_properties = AMETHYST / "gradle.properties"
+    gradle_properties_text = gradle_properties.read_text(encoding="utf-8")
+    if "flutter.hostAppProjectName=" not in gradle_properties_text:
+        gradle_properties_text += "\nflutter.hostAppProjectName=app_pojavlauncher\n"
+        gradle_properties.write_text(gradle_properties_text, encoding="utf-8")
+
     patch(
         "settings.gradle",
         "include ':androidnsbypass'",

@@ -139,7 +139,7 @@ class MinecraftRuntimeInstaller {
     try {
       final request = http.Request('GET', task.url)
         ..headers.addAll(const {
-          'User-Agent': 'SnowyClient/0.1.0',
+          'User-Agent': 'FlashLauncher/0.1.0',
           'Accept': '*/*',
         });
       final response = await _client.send(request).timeout(

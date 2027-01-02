@@ -1,6 +1,6 @@
-# SnowyClient architecture
+# FlashLauncher architecture
 
-SnowyClient uses Flutter and Dart for its shared launcher interface.
+FlashLauncher uses Flutter and Dart for its shared launcher interface.
 
 ## Current structure
 

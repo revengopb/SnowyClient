@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
+
 import '../models/launcher_instance.dart';
 import 'game_launcher.dart';
 import 'java_runtime_service.dart';
@@ -35,7 +37,7 @@ class MinecraftLaunchService {
   final JavaRuntimeInstaller _javaRuntimeInstaller;
   final MinecraftLaunchArgumentsBuilder _argumentsBuilder;
 
-  Future<MinecraftLaunchResult> launch({
+  Future<void> launch({
     required LauncherInstance instance,
     required Directory gameDirectory,
     required String username,
@@ -52,6 +54,23 @@ class MinecraftLaunchService {
         'The ' + instance.loader +
         ' loader needs its own metadata resolver before launch.',
       );
+    }
+
+    if (Platform.isAndroid) {
+      onProgress?.call(0, 1, 'Preparing Android Minecraft runtime');
+      await const MethodChannel('com.snowyclient/platform')
+          .invokeMethod<bool>('launchMinecraft', {
+        'minecraftVersion': instance.minecraftVersion,
+        'loader': instance.loader,
+        'loaderVersion': instance.loaderVersion,
+        'username': username,
+        'uuid': uuid,
+        'accessToken': accessToken,
+        'userType': userType,
+        'maxMemoryMb': maxMemoryMb,
+      });
+      onProgress?.call(1, 1, 'Minecraft launch requested');
+      return;
     }
     if (!await _gameLauncher.isSupported()) {
       throw UnsupportedError(
@@ -152,11 +171,7 @@ class MinecraftLaunchService {
       arguments: configuration.arguments,
     );
 
-    return MinecraftLaunchResult(
-      installation: installation,
-      javaRuntime: java,
-      configuration: configuration,
-    );
+    return;
   }
 
   void dispose() {

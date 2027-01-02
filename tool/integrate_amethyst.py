@@ -128,6 +128,7 @@ def main() -> None:
         '        <activity\n            android:name=".FlashHomeActivity"\n'
         '            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"\n'
         '            android:hardwareAccelerated="true"\n'
+        '            android:screenOrientation="sensorLandscape"\n'
         '            android:windowSoftInputMode="adjustResize" />\n'
         '        <activity\n            android:name=".LauncherActivity"',
         "register FlashLauncher Flutter activity",
@@ -156,7 +157,20 @@ def main() -> None:
         "        boolean flashAutoLaunch = getIntent().getBooleanExtra(\"flashlauncher_autoplay\", false);\n"
         "        new AsyncVersionList().getVersionList(versions -> {\n"
         "            ExtraCore.setValue(ExtraConstants.RELEASE_TABLE, versions);\n"
-        "            if (flashAutoLaunch) ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true);\n"
+        "            if (flashAutoLaunch) {\n"
+        "                // Explicitly select the account saved by FlashHomeActivity.\n"
+        "                String flashUsername = getIntent().getStringExtra(\\"flashlauncher_username\\");\n"
+        "                if (flashUsername != null) {\n"
+        "                    for (int i = 1; i < mAccountSpinner.getCount(); i++) {\n"
+        "                        Object item = mAccountSpinner.getItemAtPosition(i);\n"
+        "                        if (flashUsername.equals(String.valueOf(item))) {\n"
+        "                            mAccountSpinner.setSelection(i);\n"
+        "                            break;\n"
+        "                        }\n"
+        "                    }\n"
+        "                }\n"
+        "                ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true);\n"
+        "            }\n"
         "        }, false);"
     )
     patch(
@@ -312,6 +326,7 @@ public class FlashHomeActivity extends FlutterActivity {
 
             Intent intent = new Intent(this, LauncherActivity.class);
             intent.putExtra("flashlauncher_autoplay", true);
+            intent.putExtra("flashlauncher_username", username);
             startActivity(intent);
             result.success(true);
         } catch (Throwable error) {

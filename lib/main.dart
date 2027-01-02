@@ -396,7 +396,6 @@ class HomeScreen extends StatelessWidget {
       color: const Color(0xFF08090D),
       child: Stack(
         children: [
-          const Positioned.fill(child: _SnowfallBackdrop()),
           SafeArea(
             child: Padding(
               padding: EdgeInsets.all(narrow ? 10 : 14),
@@ -439,7 +438,7 @@ class HomeScreen extends StatelessWidget {
       const SizedBox(height: 9),
       Expanded(
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(4),
           child: Stack(
             children: [
               const Positioned.fill(
@@ -472,16 +471,6 @@ class HomeScreen extends StatelessWidget {
                 final small = constraints.maxWidth < 570;
                 return Stack(
                   children: [
-                    if (!small) Positioned(
-                      left: constraints.maxWidth * 0.10,
-                      top: constraints.maxHeight * 0.23,
-                      child: _LobbyAccountSlot(onTap: () => _showNotice(context, 'Account linking will be added when Microsoft sign-in is connected.')),
-                    ),
-                    if (!small) Positioned(
-                      right: constraints.maxWidth * 0.10,
-                      top: constraints.maxHeight * 0.23,
-                      child: _LobbyAccountSlot(onTap: () => _showNotice(context, 'Add another account after Microsoft sign-in is available.')),
-                    ),
                     Positioned(
                       top: 18, left: 0, right: 0,
                       child: Center(child: Column(children: [
@@ -545,8 +534,9 @@ class HomeScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(children: [
-                            const Text('1.21.11-Fabric', style: TextStyle(
-                              fontSize: 24, fontWeight: FontWeight.w900,
+                            const Text('SELECTED INSTANCE', style: TextStyle(
+                              fontSize: 18, fontWeight: FontWeight.w800,
+                              letterSpacing: 1.2,
                               shadows: [Shadow(color: Colors.black, blurRadius: 8)])),
                             const SizedBox(width: 4),
                             const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white),
@@ -557,7 +547,7 @@ class HomeScreen extends StatelessWidget {
                               icon: const Icon(Icons.tune_rounded, color: Colors.white),
                             ),
                           ]),
-                          const Text('1.21.11 · FlashLauncher', style: TextStyle(
+                          const Text('Choose a profile from Profiles', style: TextStyle(
                             color: Color(0xFFD4D4D4), fontSize: 12,
                             shadows: [Shadow(color: Colors.black, blurRadius: 7)])),
                           const SizedBox(height: 10),
@@ -596,7 +586,7 @@ class _LobbyTopStrip extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 14),
     decoration: BoxDecoration(
       color: const Color(0xFF101116),
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(4),
       border: Border.all(color: const Color(0xFF30323A)),
     ),
     child: Row(children: [

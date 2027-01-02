@@ -2,11 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import 'core/models/launcher_instance.dart';
 import 'core/services/modpack_installer.dart';
+import 'core/services/minecraft_launch_service.dart';
 import 'core/storage/instance_repository.dart';
 
 final ValueNotifier<Color> snowyAccent = ValueNotifier<Color>(const Color(0xFF69D8FF));
@@ -22,11 +24,17 @@ class LauncherAccountSession {
   final String? skinPreviewUrl;
   /// Offline accounts may choose Steve or Alex.
   final String offlineSkinName;
+  final String uuid;
+  final String accessToken;
+  final String userType;
   const LauncherAccountSession({
     required this.type,
     required this.playerName,
     this.skinPreviewUrl,
     this.offlineSkinName = 'Steve',
+    this.uuid = '',
+    this.accessToken = '0',
+    this.userType = 'legacy',
   });
 }
 
@@ -422,8 +430,7 @@ class HomeScreen extends StatelessWidget {
                                   shadows: [Shadow(color: Colors.black, blurRadius: 8)])),
                                 const SizedBox(height: 10),
                                 FilledButton.icon(
-                                  onPressed: () => _showNotice(context,
-                                    'Account sign-in is not connected yet. Microsoft and Offline account setup will be added here.'),
+                                  onPressed: () => _showAddAccountDialog(context),
                                   style: FilledButton.styleFrom(
                                     backgroundColor: const Color(0xFF29BCEB),
                                     foregroundColor: const Color(0xFF07111B),
@@ -1337,6 +1344,907 @@ class _SnowMark extends StatelessWidget {
       child: const Icon(Icons.ac_unit_rounded, color: Color(0xFF07111E), size: 24),
     );
   }
+}
+
+
+String _offlineUuid(String playerName) {
+  final bytes = md5.convert(utf8.encode('OfflinePlayer:$playerName')).bytes.toList();
+  bytes[6] = (bytes[6] & 0x0f) | 0x30;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  final hex = bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
+  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+}
+
+Future<void> _showAddAccountDialog(BuildContext context) async {
+  final nameController = TextEditingController();
+  var selectedSkin = 'Steve';
+  await showDialog<void>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (context, setDialogState) => AlertDialog(
+        backgroundColor: panel,
+        title: const Text('Add account'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Offline account', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
+            TextField(
+              controller: nameController,
+              maxLength: 16,
+              decoration: const InputDecoration(
+                labelText: 'Minecraft username',
+                hintText: 'Player123',
+              ),
+            ),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              initialValue: selectedSkin,
+              decoration: const InputDecoration(labelText: 'Default skin'),
+              items: const ['Steve', 'Alex']
+                  .map((skin) => DropdownMenuItem(value: skin, child: Text(skin)))
+                  .toList(),
+              onChanged: (value) => setDialogState(() => selectedSkin = value ?? 'Steve'),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Offline mode only works on servers that allow offline accounts.',
+              style: TextStyle(color: muted, fontSize: 11),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => _showNotice(
+              dialogContext,
+              'Microsoft sign-in is not connected yet. Only offline profiles can be added now.',
+            ),
+            child: const Text('Microsoft'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final playerName = nameController.text.trim();
+              if (!RegExp(r'^[A-Za-z0-9_]{3,16}
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+  );
+}
+
+
+class InstancesScreen extends StatefulWidget {
+  const InstancesScreen({super.key});
+
+  @override
+  State<InstancesScreen> createState() => _InstancesScreenState();
+}
+
+class _InstancesScreenState extends State<InstancesScreen> {
+  final InstanceRepository _repository = InstanceRepository();
+  final List<LauncherInstance> instances = [];
+  String filter = 'All';
+  bool loading = true;
+  String? storageError;
+  bool launching = false;
+  String launchStatus = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadInstances();
+  }
+
+  Future<void> _loadInstances() async {
+    try {
+      final saved = await _repository.loadAll();
+      if (!mounted) return;
+      setState(() {
+        instances
+          ..clear()
+          ..addAll(saved);
+        loading = false;
+        storageError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        loading = false;
+        storageError = 'Could not read saved instances: $error';
+      });
+    }
+  }
+
+  Future<void> _createInstance() async {
+    final nameController = TextEditingController();
+    String version = '1.21.11';
+    String loader = 'Vanilla';
+    final result = await showDialog<LauncherInstance>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: panel,
+          title: const Text('Create instance'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: nameController,
+              decoration: const InputDecoration(labelText: 'Instance name', hintText: 'My Minecraft'),
+            ),
+            const SizedBox(height: 14),
+            DropdownButtonFormField<String>(
+              value: version,
+              decoration: const InputDecoration(labelText: 'Minecraft version'),
+              items: ['1.21.11', '1.21.4', '1.20.1', '1.19.4']
+                  .map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+              onChanged: (v) => setDialogState(() => version = v ?? version),
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              value: loader,
+              decoration: const InputDecoration(labelText: 'Mod loader'),
+              items: ['Vanilla', 'Fabric', 'Forge', 'NeoForge']
+                  .map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+              onChanged: (v) => setDialogState(() => loader = v ?? loader),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () {
+                final name = nameController.text.trim();
+                if (name.isEmpty) return;
+                Navigator.pop(dialogContext, LauncherInstance(
+                  id: DateTime.now().microsecondsSinceEpoch.toString(),
+                  name: name,
+                  minecraftVersion: version,
+                  loader: loader,
+                  createdAt: DateTime.now(),
+                ));
+              },
+              child: const Text('Add'),
+            ),
+          ],
+        ),
+      ),
+    );
+    nameController.dispose();
+    if (result == null || !mounted) return;
+    try {
+      await _repository.upsert(result);
+      if (!mounted) return;
+      setState(() {
+        instances.removeWhere((item) => item.id == result.id);
+        instances.add(result);
+        storageError = null;
+      });
+      _showNotice(context, 'Instance saved on this device.');
+    } catch (error) {
+      if (mounted) _showNotice(context, 'Could not save instance: $error');
+    }
+  }
+
+
+  Future<void> _launchInstance(LauncherInstance instance) async {
+    final account = activeLauncherAccount.value;
+    if (account == null) {
+      await _showAddAccountDialog(context);
+      return;
+    }
+    if (account.uuid.isEmpty || account.accessToken.isEmpty) {
+      _showNotice(context, 'This account is missing its launch credentials.');
+      return;
+    }
+    if (instance.loader.toLowerCase() != 'vanilla') {
+      _showNotice(context, '${instance.loader} launch support is being added separately. Try a Vanilla instance for now.');
+      return;
+    }
+
+    setState(() {
+      launching = true;
+      launchStatus = 'Preparing ${instance.name}…';
+    });
+    final service = MinecraftLaunchService();
+    try {
+      final supportDirectory = await getApplicationSupportDirectory();
+      final gameDirectory = Directory(
+        '${supportDirectory.path}${Platform.pathSeparator}flashlauncher${Platform.pathSeparator}game',
+      );
+      await service.launch(
+        instance: instance,
+        gameDirectory: gameDirectory,
+        username: account.playerName,
+        uuid: account.uuid,
+        accessToken: account.accessToken,
+        userType: account.userType,
+        onProgress: (completed, total, step) {
+          if (!mounted) return;
+          setState(() => launchStatus = step);
+        },
+        onDownloadProgress: (completed, total, file) {
+          if (!mounted) return;
+          setState(() => launchStatus = 'Downloading $file ($completed/$total)');
+        },
+      );
+      if (mounted) _showNotice(context, 'Minecraft closed successfully.');
+    } catch (error) {
+      if (mounted) _showNotice(context, 'Could not launch Minecraft: $error');
+    } finally {
+      service.dispose();
+      if (mounted) {
+        setState(() {
+          launching = false;
+          launchStatus = '';
+        });
+      }
+    }
+  }
+
+  Future<void> _deleteInstance(LauncherInstance instance) async {
+    try {
+      await _repository.delete(instance.id);
+      if (!mounted) return;
+      setState(() => instances.removeWhere((item) => item.id == instance.id));
+      _showNotice(context, 'Instance removed.');
+    } catch (error) {
+      if (mounted) _showNotice(context, 'Could not remove instance: $error');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = instances.where((item) => filter == 'All' || item.loader == filter).toList();
+    return LayoutBuilder(builder: (context, constraints) {
+      final compact = constraints.maxWidth < 650;
+      return SingleChildScrollView(
+        padding: EdgeInsets.all(compact ? 16 : 28),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1080),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('YOUR GAME PROFILES', style: TextStyle(
+                color: ice, fontSize: 10, letterSpacing: 1.8, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              const Text('Instances', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              const Text('Your profiles are saved locally on this device.',
+                style: TextStyle(color: muted, fontSize: 13)),
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const ModpacksScreen())),
+                icon: const Icon(Icons.inventory_2_outlined),
+                label: const Text('Browse Modrinth modpacks'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: ice, side: const BorderSide(color: Color(0xFF315879)),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13)),
+              ),
+              const SizedBox(height: 20),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final item in ['All', 'Vanilla', 'Fabric', 'Forge', 'NeoForge'])
+                  ChoiceChip(
+                    label: Text(item),
+                    selected: filter == item,
+                    onSelected: (_) => setState(() => filter = item),
+                    selectedColor: ice.withValues(alpha: 0.2),
+                    side: BorderSide(color: filter == item ? ice : const Color(0xFF2A405A)),
+                    labelStyle: TextStyle(color: filter == item ? ice : muted, fontSize: 12),
+                  ),
+              ]),
+              const SizedBox(height: 16),
+              if (loading)
+                const Center(child: Padding(
+                  padding: EdgeInsets.all(28),
+                  child: CircularProgressIndicator(),
+                ))
+              else if (storageError != null)
+                Text(storageError!, style: const TextStyle(color: Colors.orangeAccent))
+              else ...[
+                for (final instance in visible) ...[
+                  _InstanceTile(
+                    instance: instance,
+                    onLaunch: () => _showNotice(context,
+                      'This profile is saved. Minecraft installation and launching are not connected yet.'),
+                    onDelete: () => _deleteInstance(instance),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                if (visible.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(28),
+                    child: Center(child: Text('No saved instances yet. Create your first profile.',
+                      textAlign: TextAlign.center, style: TextStyle(color: muted))),
+                  ),
+              ],
+              const SizedBox(height: 14),
+              SizedBox(
+                width: compact ? double.infinity : 260,
+                child: FilledButton.icon(
+                  onPressed: loading ? null : _createInstance,
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Create instance'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: ice, foregroundColor: const Color(0xFF07111E),
+                    padding: const EdgeInsets.symmetric(vertical: 15)),
+                ),
+              ),
+              const SizedBox(height: 18),
+              const Text('Profiles are stored locally. Game files, loader installation and launching are separate upcoming steps.',
+                style: TextStyle(color: muted, fontSize: 11)),
+            ]),
+          ),
+        ),
+      );
+    });
+  }
+}
+
+class _InstanceTile extends StatelessWidget {
+  final LauncherInstance instance;
+  final VoidCallback onLaunch;
+  final VoidCallback onDelete;
+  const _InstanceTile({required this.instance, required this.onLaunch, required this.onDelete});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: panel, borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: const Color(0xFF243951))),
+      child: Row(children: [
+        Container(
+          width: 48, height: 48,
+          decoration: BoxDecoration(color: const Color(0xFF203B36), borderRadius: BorderRadius.circular(12)),
+          child: const Icon(Icons.grass_rounded, color: Color(0xFF8AD68D), size: 26),
+        ),
+        const SizedBox(width: 13),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(instance.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+          const SizedBox(height: 4),
+          Text('${instance.loader} • Minecraft ${instance.minecraftVersion}',
+            style: const TextStyle(color: muted, fontSize: 11)),
+        ])),
+        IconButton(
+          onPressed: onDelete,
+          tooltip: 'Delete profile',
+          icon: const Icon(Icons.delete_outline_rounded, color: muted, size: 21),
+        ),
+        IconButton(
+          onPressed: onLaunch,
+          tooltip: 'Launch (preview)',
+          icon: const Icon(Icons.play_circle_fill_rounded, color: ice, size: 30),
+        ),
+      ]),
+    );
+  }
+}
+
+
+class WardrobeScreen extends StatefulWidget {
+  const WardrobeScreen({super.key});
+
+  @override
+  State<WardrobeScreen> createState() => _WardrobeScreenState();
+}
+
+class _WardrobeScreenState extends State<WardrobeScreen> {
+  int tab = 0;
+  int selectedSkin = 0;
+  int selectedCape = 0;
+
+  static const skins = ['Steve', 'Alex', 'Imported skin'];
+  static const capes = ['No cape', 'Imported cape'];
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.of(context).size.width < 650;
+    final items = tab == 0 ? skins : capes;
+    final selected = tab == 0 ? selectedSkin : selectedCape;
+    return SingleChildScrollView(
+      padding: EdgeInsets.all(compact ? 16 : 28),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1080),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('CUSTOMIZE YOUR LOOK', style: TextStyle(
+              color: ice, fontSize: 10, letterSpacing: 1.8, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            const Text('Wardrobe', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            const Text('Manage your Minecraft skins and capes in one place.',
+              style: TextStyle(color: muted, fontSize: 13)),
+            const SizedBox(height: 22),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFF263A53))),
+              child: Row(children: [
+                SizedBox(width: compact ? 92 : 126, height: compact ? 124 : 158,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF183D5A), Color(0xFF111C2E)]),
+                      borderRadius: BorderRadius.circular(15)),
+                    child: Center(child: _PixelCharacter(cape: tab == 1 || selectedCape > 0)))),
+                const SizedBox(width: 18),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('PLAYER PREVIEW', style: TextStyle(
+                    color: muted, fontSize: 9, letterSpacing: 1.4, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  Text(items[selected], style: TextStyle(
+                    fontSize: compact ? 16 : 20, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 5),
+                  Text(tab == 0 ? 'Selected skin' : 'Selected cape',
+                    style: const TextStyle(color: muted, fontSize: 11)),
+                  const SizedBox(height: 13),
+                  FilledButton.icon(
+                    onPressed: () => _showNotice(context,
+                      'Equipping will work after Minecraft account and cosmetics sync are connected.'),
+                    icon: const Icon(Icons.check_rounded, size: 17),
+                    label: const Text('Equip'),
+                    style: FilledButton.styleFrom(backgroundColor: ice,
+                      foregroundColor: const Color(0xFF07111E))),
+                ])),
+              ]),
+            ),
+            const SizedBox(height: 20),
+            SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(value: 0, label: Text('Skins'), icon: Icon(Icons.face_rounded)),
+                ButtonSegment(value: 1, label: Text('Capes'), icon: Icon(Icons.dry_cleaning_rounded)),
+              ],
+              selected: {tab},
+              onSelectionChanged: (value) => setState(() => tab = value.first),
+              style: SegmentedButton.styleFrom(foregroundColor: muted,
+                selectedForegroundColor: ice, selectedBackgroundColor: ice.withValues(alpha: 0.13))),
+            const SizedBox(height: 16),
+            Wrap(spacing: 12, runSpacing: 12, children: [
+              for (var i = 0; i < items.length; i++)
+                _WardrobeItem(
+                  title: items[i],
+                  icon: tab == 0 ? Icons.face_rounded : Icons.dry_cleaning_rounded,
+                  selected: selected == i,
+                  onTap: () => setState(() {
+                    if (tab == 0) { selectedSkin = i; } else { selectedCape = i; }
+                  }),
+                ),
+            ]),
+            const SizedBox(height: 18),
+            OutlinedButton.icon(
+              onPressed: () => _showNotice(context,
+                tab == 0 ? 'Import a Minecraft skin PNG file (64×64 or 64×32). Skin lookup by username is not supported.' :
+                  'Import a cape PNG file. Cape lookup by username is not supported.'),
+              icon: const Icon(Icons.add_rounded),
+              label: Text(tab == 0 ? 'Import skin PNG' : 'Import cape PNG'),
+              style: OutlinedButton.styleFrom(foregroundColor: ice,
+                side: const BorderSide(color: Color(0xFF315879)),
+                padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 14))),
+            const SizedBox(height: 14),
+            const Text('Choose Steve/Alex or import your own PNG skin and cape. Cosmetics are selected locally; Minecraft apply/upload integration is still pending.',
+              style: TextStyle(color: muted, fontSize: 11)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _WardrobeItem extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+  const _WardrobeItem({
+    required this.title, required this.icon, required this.selected, required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        width: 154,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: selected ? ice.withValues(alpha: 0.1) : panel,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: selected ? ice : const Color(0xFF263A53))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(
+            height: 72, width: double.infinity,
+            decoration: BoxDecoration(
+              color: const Color(0xFF1A2D43), borderRadius: BorderRadius.circular(10)),
+            child: Icon(icon, color: selected ? ice : muted, size: 34),
+          ),
+          const SizedBox(height: 10),
+          Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          Text(selected ? 'Selected' : 'Tap to preview',
+            style: TextStyle(color: selected ? ice : muted, fontSize: 10)),
+        ]),
+      ),
+    );
+  }
+}
+
+class _PixelCharacter extends StatelessWidget {
+  final bool cape;
+  const _PixelCharacter({required this.cape});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 66, height: 112,
+      child: Stack(alignment: Alignment.topCenter, children: [
+        if (cape)
+          Positioned(top: 42, child: Container(
+            width: 42, height: 59,
+            decoration: BoxDecoration(
+              color: const Color(0xFF338EC7),
+              border: Border.all(color: const Color(0xFF8ADFFF), width: 2)))),
+        Positioned(top: 0, child: Container(
+          width: 38, height: 38,
+          decoration: BoxDecoration(
+            color: const Color(0xFFE2B58D),
+            border: Border.all(color: const Color(0xFF17263B), width: 2)),
+          child: const Icon(Icons.face_6_rounded, color: Color(0xFF263A53), size: 28))),
+        Positioned(top: 39, child: Container(
+          width: 42, height: 43,
+          decoration: BoxDecoration(
+            color: const Color(0xFF69D8FF),
+            border: Border.all(color: const Color(0xFF17263B), width: 2)))),
+        Positioned(top: 82, left: 10, child: Container(
+          width: 17, height: 27, color: const Color(0xFF334D6A))),
+        Positioned(top: 82, right: 10, child: Container(
+          width: 17, height: 27, color: const Color(0xFF334D6A))),
+      ]),
+    );
+  }
+}
+
+
+class _ModrinthPack {
+  final String id;
+  final String title;
+  final String description;
+  final String author;
+  final String? iconUrl;
+  final int downloads;
+
+  const _ModrinthPack({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.author,
+    required this.iconUrl,
+    required this.downloads,
+  });
+
+  factory _ModrinthPack.fromJson(Map<String, dynamic> json) => _ModrinthPack(
+    id: json['project_id'] as String? ?? '',
+    title: json['title'] as String? ?? 'Untitled modpack',
+    description: json['description'] as String? ?? '',
+    author: json['author'] as String? ?? 'Unknown author',
+    iconUrl: json['icon_url'] as String?,
+    downloads: json['downloads'] as int? ?? 0,
+  );
+}
+
+class ModpacksScreen extends StatefulWidget {
+  const ModpacksScreen({super.key});
+
+  @override
+  State<ModpacksScreen> createState() => _ModpacksScreenState();
+}
+
+class _ModpacksScreenState extends State<ModpacksScreen> {
+  final TextEditingController searchController = TextEditingController();
+  List<_ModrinthPack> results = [];
+  List<String> downloaded = [];
+  bool searching = false;
+  String? error;
+  String? downloadingId;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDownloaded();
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  Future<Directory> _packsDirectory() async {
+    final support = await getApplicationSupportDirectory();
+    final directory = Directory('${support.path}${Platform.pathSeparator}modpacks');
+    if (!await directory.exists()) await directory.create(recursive: true);
+    return directory;
+  }
+
+  Future<void> _loadDownloaded() async {
+    try {
+      final installed = await InstanceRepository().loadAll();
+      if (!mounted) return;
+      setState(() => downloaded = installed
+          .where((item) => item.modpackProjectId != null)
+          .map((item) => item.name)
+          .toList());
+    } catch (_) {
+      // The installed list can be refreshed when storage becomes available.
+    }
+  }
+
+  Future<void> _search() async {
+    final query = searchController.text.trim();
+    if (query.isEmpty) {
+      setState(() {
+        error = 'Enter a modpack name to search.';
+        results = [];
+      });
+      return;
+    }
+    setState(() {
+      searching = true;
+      error = null;
+      results = [];
+    });
+    try {
+      final uri = Uri.https('api.modrinth.com', '/v2/search', {
+        'query': query,
+        'limit': '20',
+        'facets': jsonEncode([['project_type:modpack']]),
+      });
+      final response = await http.get(uri, headers: {
+        'User-Agent': 'FlashLauncher/0.1.0 (https://github.com/revengopb/FlashLauncher)',
+      }).timeout(const Duration(seconds: 25));
+      if (response.statusCode != 200) {
+        throw Exception('Modrinth search returned HTTP ${response.statusCode}.');
+      }
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final hits = (body['hits'] as List<dynamic>? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(_ModrinthPack.fromJson)
+          .where((pack) => pack.id.isNotEmpty)
+          .toList();
+      if (!mounted) return;
+      setState(() => results = hits);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => error = 'Could not search Modrinth. Check your internet and try again. ($e)');
+    } finally {
+      if (mounted) setState(() => searching = false);
+    }
+  }
+
+  Future<void> _download(_ModrinthPack pack) async {
+    setState(() {
+      downloadingId = pack.id;
+      error = null;
+    });
+    try {
+      final versionsUri = Uri.https('api.modrinth.com', '/v2/project/${pack.id}/version');
+      final versionsResponse = await http.get(versionsUri, headers: {
+        'User-Agent': 'FlashLauncher/0.1.0 (https://github.com/revengopb/FlashLauncher)',
+      }).timeout(const Duration(seconds: 25));
+      if (versionsResponse.statusCode != 200) {
+        throw Exception('Could not get modpack versions (HTTP ${versionsResponse.statusCode}).');
+      }
+      final versions = jsonDecode(versionsResponse.body) as List<dynamic>;
+      Map<String, dynamic>? selectedFile;
+      for (final version in versions.whereType<Map<String, dynamic>>()) {
+        final files = (version['files'] as List<dynamic>? ?? []).whereType<Map<String, dynamic>>();
+        for (final file in files) {
+          final filename = file['filename'] as String? ?? '';
+          if (filename.toLowerCase().endsWith('.mrpack') && file['url'] is String) {
+            selectedFile = file;
+            break;
+          }
+        }
+        if (selectedFile != null) break;
+      }
+      if (selectedFile == null) {
+        throw Exception('No downloadable .mrpack file was found for this project.');
+      }
+      final fileUri = Uri.parse(selectedFile['url'] as String);
+      if (fileUri.scheme != 'https') {
+        throw const FormatException('Modpack archive must be downloaded over HTTPS.');
+      }
+      final fileResponse = await http.get(fileUri).timeout(const Duration(minutes: 3));
+      if (fileResponse.statusCode != 200) {
+        throw Exception('Modpack download failed (HTTP ${fileResponse.statusCode}).');
+      }
+      final installer = ModpackInstaller();
+      final result = await installer.installFromBytes(
+        archiveBytes: fileResponse.bodyBytes,
+        projectId: pack.id,
+        projectName: pack.title,
+      );
+      installer.dispose();
+      await _loadDownloaded();
+      if (!mounted) return;
+      _showNotice(context,
+        'Installed ${pack.title}: ${result.downloadedFiles} client files verified and saved. Game launching is still being developed.');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => error = 'Modpack install failed: $e');
+    } finally {
+      if (mounted) setState(() => downloadingId = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.of(context).size.width < 650;
+    return Scaffold(
+      backgroundColor: bg,
+      appBar: AppBar(
+        backgroundColor: bg,
+        title: const Text('Modrinth Modpacks', style: TextStyle(fontWeight: FontWeight.bold)),
+      ),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.all(compact ? 16 : 28),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 900),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('SEARCH MODPACKS', style: TextStyle(
+                color: ice, fontSize: 10, letterSpacing: 1.7, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 7),
+              const Text('Find a pack by name', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              const Text('Search Modrinth, download modpack files and create a local instance.',
+                style: TextStyle(color: muted, fontSize: 12)),
+              const SizedBox(height: 18),
+              Row(children: [
+                Expanded(child: TextField(
+                  controller: searchController,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => _search(),
+                  decoration: InputDecoration(
+                    hintText: 'e.g. Better Minecraft',
+                    filled: true, fillColor: panel,
+                    prefixIcon: const Icon(Icons.search_rounded, color: muted),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(13),
+                      borderSide: const BorderSide(color: Color(0xFF2A405A))),
+                  ),
+                )),
+                const SizedBox(width: 9),
+                FilledButton(
+                  onPressed: searching ? null : _search,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: ice, foregroundColor: const Color(0xFF07111E),
+                    padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 17)),
+                  child: searching
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Text('Search'),
+                ),
+              ]),
+              if (error != null) ...[
+                const SizedBox(height: 14),
+                Text(error!, style: const TextStyle(color: Color(0xFFFF9B9B), fontSize: 12)),
+              ],
+              const SizedBox(height: 22),
+              Row(children: [
+                const Text('Search results', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                const Spacer(),
+                Text('${results.length} packs', style: const TextStyle(color: muted, fontSize: 11)),
+              ]),
+              const SizedBox(height: 12),
+              if (results.isEmpty && !searching)
+                Container(
+                  width: double.infinity, padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(14)),
+                  child: const Text('Search for a modpack to see results here.',
+                    style: TextStyle(color: muted, fontSize: 12)),
+                ),
+              for (final pack in results) ...[
+                _ModrinthPackTile(
+                  pack: pack,
+                  downloading: downloadingId == pack.id,
+                  onDownload: () => _download(pack),
+                ),
+                const SizedBox(height: 10),
+              ],
+              const SizedBox(height: 22),
+              const Text('Downloaded modpacks', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 10),
+              if (downloaded.isEmpty)
+                const Text('No modpacks downloaded yet.', style: TextStyle(color: muted, fontSize: 12)),
+              for (final name in downloaded)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.inventory_2_rounded, color: ice),
+                  title: Text(name, style: const TextStyle(fontSize: 12)),
+                  subtitle: const Text('Installed locally • launching not ready yet',
+                    style: TextStyle(color: muted, fontSize: 10)),
+                ),
+              const SizedBox(height: 18),
+              const Text('Modpack files are installed and hash-checked. Minecraft libraries, assets, loader setup and game launching are still pending.',
+                style: TextStyle(color: muted, fontSize: 11)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ModrinthPackTile extends StatelessWidget {
+  final _ModrinthPack pack;
+  final bool downloading;
+  final VoidCallback onDownload;
+
+  const _ModrinthPackTile({
+    required this.pack, required this.downloading, required this.onDownload,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: panel, borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: const Color(0xFF263A53))),
+      child: Row(children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(11),
+          child: pack.iconUrl == null
+              ? Container(width: 52, height: 52, color: panelSoft,
+                  child: const Icon(Icons.inventory_2_rounded, color: ice))
+              : Image.network(pack.iconUrl!, width: 52, height: 52, fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(width: 52, height: 52,
+                    color: panelSoft, child: const Icon(Icons.inventory_2_rounded, color: ice))),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(pack.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          Text(pack.description, maxLines: 2, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: muted, fontSize: 10)),
+          const SizedBox(height: 5),
+          Text('by ${pack.author} • ${pack.downloads} downloads',
+            style: const TextStyle(color: muted, fontSize: 9)),
+        ])),
+        const SizedBox(width: 8),
+        IconButton(
+          tooltip: 'Download modpack',
+          onPressed: downloading ? null : onDownload,
+          icon: downloading
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: ice))
+              : const Icon(Icons.download_rounded, color: ice),
+        ),
+      ]),
+    );
+  }
+}
+).hasMatch(playerName)) {
+                _showNotice(dialogContext, 'Use 3–16 letters, numbers, or underscores.');
+                return;
+              }
+              activeLauncherAccount.value = LauncherAccountSession(
+                type: LauncherAccountType.offline,
+                playerName: playerName,
+                offlineSkinName: selectedSkin,
+                uuid: _offlineUuid(playerName),
+                accessToken: '0',
+                userType: 'legacy',
+              );
+              Navigator.pop(dialogContext);
+            },
+            child: const Text('Add offline account'),
+          ),
+        ],
+      ),
+    ),
+  );
+  nameController.dispose();
 }
 
 void _showNotice(BuildContext context, String message) {

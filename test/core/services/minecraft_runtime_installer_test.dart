@@ -30,6 +30,7 @@ void main() {
       const clientBody = 'client-jar-placeholder';
       const libraryBody = 'library-placeholder';
       const assetBody = 'asset-placeholder';
+      const loggingBody = '{ "level": "info" }';
       final assetIndexBody = jsonEncode({
         'objects': {
           'sounds/test.ogg': {
@@ -47,6 +48,8 @@ void main() {
             return http.Response(libraryBody, 200);
           case 'index.example':
             return http.Response(assetIndexBody, 200);
+          case 'logging.example':
+            return http.Response(loggingBody, 200);
           case 'resources.download.minecraft.net':
             return http.Response(assetBody, 200);
           default:
@@ -62,6 +65,17 @@ void main() {
           'url': 'https://index.example/assets.json',
           'sha1': hashOf(assetIndexBody),
           'size': utf8.encode(assetIndexBody).length,
+        },
+        'logging': {
+          'client': {
+            'argument': '-Dlog4j.configurationFile=\${path}',
+            'file': {
+              'id': 'client-1.21.xml',
+              'url': 'https://logging.example/client.xml',
+              'sha1': hashOf(loggingBody),
+              'size': utf8.encode(loggingBody).length,
+            },
+          },
         },
         'downloads': {
           'client': {
@@ -94,6 +108,7 @@ void main() {
       expect(result.libraryCount, 1);
       expect(result.assetCount, 1);
       expect(await result.clientJar.readAsString(), clientBody);
+      expect(await result.loggingConfigFile!.readAsString(), loggingBody);
       expect(
         await File(
           '${tempDirectory.path}/libraries/org/example/sample/1.0/sample-1.0.jar',

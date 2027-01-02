@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/flash_bg"/>
+    <item android:width="88dp" android:height="88dp" android:gravity="center">
+        <bitmap android:src="@drawable/flashlauncher_icon_foreground" android:gravity="center"/>
+    </item>
+</layer-list>

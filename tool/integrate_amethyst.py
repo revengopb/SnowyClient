@@ -64,13 +64,12 @@ def main() -> None:
 
     gradle_properties = AMETHYST / "gradle.properties"
     gradle_properties_text = gradle_properties.read_text(encoding="utf-8")
-    # AGP 9 ships built-in Kotlin integration; disable the legacy plugin path
-    # that fails while configuring Flutter's Android library module.
+    # AGP 9 ships built-in Kotlin integration; use it instead of the legacy path.
     gradle_properties_text = gradle_properties_text.replace(
         "android.builtInKotlin=false", "android.builtInKotlin=true"
     )
     if "flutter.hostAppProjectName=" not in gradle_properties_text:
-        gradle_properties_text += "\\nflutter.hostAppProjectName=app_pojavlauncher\\n"
+        gradle_properties_text += "\nflutter.hostAppProjectName=app_pojavlauncher\n"
     gradle_properties.write_text(gradle_properties_text, encoding="utf-8")
 
     patch(

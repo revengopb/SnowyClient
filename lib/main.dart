@@ -391,7 +391,9 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final narrow = MediaQuery.of(context).size.width < 650;
+    // Use compact lobby layout on medium-width windows/tablets as well.
+    // The app shell may reserve space for the sidebar, reducing usable width.
+    final narrow = MediaQuery.of(context).size.width < 850;
     return Container(
       color: const Color(0xFF08090D),
       child: Stack(

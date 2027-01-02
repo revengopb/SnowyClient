@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/fragment_menu_main" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:background="@color/flash_bg">
+    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+        <include layout="@layout/flashlauncher_brand_header"/>
+        <ScrollView android:layout_width="match_parent" android:layout_height="match_parent">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                <com.kdt.mcgui.LauncherMenuButton android:id="@+id/news_button" style="@style/LauncherMenuButton.Universal" android:layout_width="match_parent" android:text="@string/mcl_tab_wiki" android:drawableStart="@drawable/ic_px_book"/>
+                <com.kdt.mcgui.LauncherMenuButton android:id="@+id/social_media_button" style="@style/LauncherMenuButton.Universal" android:layout_width="match_parent" android:text="@string/mcl_button_social_media" android:drawableStart="@drawable/ic_social_media"/>
+                <com.kdt.mcgui.LauncherMenuButton android:id="@+id/custom_control_button" style="@style/LauncherMenuButton.Universal" android:layout_width="match_parent" android:text="@string/mcl_option_customcontrol" android:drawableStart="@drawable/ic_px_gamepad"/>
+                <com.kdt.mcgui.LauncherMenuButton android:id="@+id/install_jar_button" style="@style/LauncherMenuButton.Universal" android:layout_width="match_parent" android:text="@string/main_install_jar_file" android:drawableStart="@drawable/ic_px_java_run"/>
+                <com.kdt.mcgui.LauncherMenuButton android:id="@+id/share_logs_button" style="@style/LauncherMenuButton.Universal" android:layout_width="match_parent" android:text="@string/main_share_logs" android:drawableStart="@drawable/ic_px_sharelog"/>
+                <com.kdt.mcgui.LauncherMenuButton android:id="@+id/open_files_button" style="@style/LauncherMenuButton.Universal" android:layout_width="match_parent" android:text="@string/mcl_button_open_directory" android:drawableStart="@drawable/ic_px_folder"/>
+            </LinearLayout>
+        </ScrollView>
+    </LinearLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:padding="18dp" android:background="@color/flash_surface">
+        <include layout="@layout/flashlauncher_home_hero"/>
+        <com.kdt.mcgui.mcVersionSpinner android:id="@+id/mc_version_spinner" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="18dp" android:background="@android:color/transparent" android:drawableEnd="@drawable/spinner_arrow" app:drawableEndSize="20dp" app:drawableStartIntegerScaling="true" app:drawableStartSize="36dp" app:drawableEndPadding="4dp"/>
+        <ImageButton android:id="@+id/edit_profile_button" android:layout_width="48dp" android:layout_height="48dp" android:layout_gravity="end" android:contentDescription="@string/global_edit" android:background="@drawable/flashlauncher_button_outline" android:src="@drawable/ic_px_edit"/>
+        <com.kdt.mcgui.MineButton android:id="@+id/play_button" android:layout_width="match_parent" android:layout_height="58dp" android:layout_marginTop="10dp" android:text="@string/main_play" android:textAllCaps="false"/>
+        <View android:id="@+id/_background_display_view" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
+    </LinearLayout>
+</LinearLayout>

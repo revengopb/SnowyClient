@@ -70,7 +70,7 @@ jobs:
         run: flutter pub get
 
       - name: Build integrated Android APK
-        run: gradle -p amethyst :app_pojavlauncher:assembleDebug
+        run: gradle -p amethyst :app_pojavlauncher:assembleDebug --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:

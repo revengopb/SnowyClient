@@ -98,6 +98,13 @@ def main() -> None:
 
     patch(
         "app_pojavlauncher/build.gradle",
+        "        minSdkVersion 21",
+        "        minSdkVersion 24",
+        "match the Flutter module minimum Android API level",
+    )
+
+    patch(
+        "app_pojavlauncher/build.gradle",
         "dependencies {",
         "dependencies {\n    implementation project(':flutter')",
         "link Flutter UI into the Amethyst Android application",

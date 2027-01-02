@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -9,6 +10,7 @@ import 'package:snowyclient/core/services/minecraft_runtime_installer.dart';
 import 'package:snowyclient/core/services/minecraft_version_service.dart';
 
 String hashOf(String value) => sha1.convert(utf8.encode(value)).toString();
+String hashBytes(List<int> value) => sha1.convert(value).toString();
 
 void main() {
   group('MinecraftRuntimeInstaller', () {
@@ -105,6 +107,80 @@ void main() {
         assetBody,
       );
     });
+
+
+    test('downloads and safely extracts selected native classifier', () async {
+      final nativeBytes = utf8.encode('native-binary-placeholder');
+      final archive = Archive()
+        ..addFile(ArchiveFile('native/libsample.so', nativeBytes.length, nativeBytes))
+        ..addFile(ArchiveFile('META-INF/MANIFEST.MF', 4, utf8.encode('meta')));
+      final zipBytes = ZipEncoder().encode(archive);
+      final clientBody = 'client-jar';
+      final assetIndexBody = jsonEncode({'objects': {}});
+      final client = MockClient((request) async {
+        switch (request.url.host) {
+          case 'client.example':
+            return http.Response(clientBody, 200);
+          case 'index.example':
+            return http.Response(assetIndexBody, 200);
+          case 'native.example':
+            return http.Response.bytes(zipBytes, 200);
+          default:
+            return http.Response('not found', 404);
+        }
+      });
+      final metadata = MinecraftVersionMetadata.fromJson({
+        'id': '1.21.4',
+        'mainClass': 'net.minecraft.client.main.Main',
+        'assetIndex': {
+          'id': 'empty-index',
+          'url': 'https://index.example/assets.json',
+          'sha1': hashOf(assetIndexBody),
+          'size': utf8.encode(assetIndexBody).length,
+        },
+        'downloads': {
+          'client': {
+            'url': 'https://client.example/client.jar',
+            'sha1': hashOf(clientBody),
+            'size': utf8.encode(clientBody).length,
+          },
+        },
+        'libraries': [
+          {
+            'natives': {'linux': 'natives-linux'},
+            'extract': {'exclude': ['META-INF/']},
+            'downloads': {
+              'classifiers': {
+                'natives-linux': {
+                  'path': 'org/example/native/1.0/native-1.0-natives-linux.jar',
+                  'url': 'https://native.example/native.jar',
+                  'sha1': hashBytes(zipBytes),
+                  'size': zipBytes.length,
+                },
+              },
+            },
+          },
+        ],
+      });
+      final installer = MinecraftRuntimeInstaller(
+        gameDirectory: tempDirectory,
+        client: client,
+      );
+
+      final result = await installer.install(metadata);
+
+      expect(result.extractedNativeCount, 1);
+      expect(
+        await File('${result.nativesDirectory.path}/native/libsample.so')
+            .readAsString(),
+        'native-binary-placeholder',
+      );
+      expect(
+        await File('${result.nativesDirectory.path}/META-INF/MANIFEST.MF')
+            .exists(),
+        isFalse,
+      );
+    }, skip: !Platform.isLinux);
 
     test('rejects non-HTTPS download URLs', () async {
       final metadata = MinecraftVersionMetadata.fromJson({

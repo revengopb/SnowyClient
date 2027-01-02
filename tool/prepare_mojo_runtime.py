@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path.cwd()
 MOJO = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "mojo"
-BRANDING_RES = ROOT / "android" / "flashlauncher-branding" / "app_mojo" / "src" / "main" / "res"
+BRANDING_RES = ROOT / "app_flashclient" / "src" / "main" / "res"
 
 
 def replace_once(path: str, old: str, new: str, description: str) -> None:

@@ -88,7 +88,7 @@ class _LauncherShellState extends State<LauncherShell> {
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 220),
                       child: selected == 0
-                          ? HomeScreen(key: const ValueKey('home'), onInstances: () => setState(() => selected = 1))
+                          ? HomeScreen(key: const ValueKey('home'), onInstances: () => setState(() => selected = 1), onMods: () => setState(() => selected = 2), onWardrobe: () => setState(() => selected = 3), onSettings: () => setState(() => selected = 7))
                           : selected == 1
                               ? const InstancesScreen(key: ValueKey('instances'))
                               : selected == 3
@@ -294,7 +294,10 @@ class _TopBar extends StatelessWidget {
 
 class HomeScreen extends StatelessWidget {
   final VoidCallback onInstances;
-  const HomeScreen({super.key, required this.onInstances});
+  final VoidCallback onMods;
+  final VoidCallback onWardrobe;
+  final VoidCallback onSettings;
+  const HomeScreen({super.key, required this.onInstances, required this.onMods, required this.onWardrobe, required this.onSettings});
 
   @override
   Widget build(BuildContext context) {
@@ -357,12 +360,9 @@ class HomeScreen extends StatelessWidget {
                         spacing: 12,
                         runSpacing: 10,
                         children: [
-                          _LobbyBottomButton(icon: Icons.settings_rounded, label: 'SETTINGS',
-                            onTap: () => _showNotice(context, 'Open Settings from the launcher navigation.')),
-                          _LobbyBottomButton(icon: Icons.extension_rounded, label: 'MODS',
-                            onTap: () => _showNotice(context, 'Open Mods from the launcher navigation.')),
-                          _LobbyBottomButton(icon: Icons.checkroom_rounded, label: 'WARDROBE',
-                            onTap: () => _showNotice(context, 'Open Wardrobe from the launcher navigation.')),
+                          _LobbyBottomButton(icon: Icons.settings_rounded, label: 'SETTINGS', onTap: onSettings),
+                          _LobbyBottomButton(icon: Icons.extension_rounded, label: 'MODS', onTap: onMods),
+                          _LobbyBottomButton(icon: Icons.checkroom_rounded, label: 'WARDROBE', onTap: onWardrobe),
                         ],
                       ),
                       const SizedBox(height: 18),

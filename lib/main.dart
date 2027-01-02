@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'dart:ui' as ui;
+import 'package:file_picker/file_picker.dart';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -1837,9 +1839,74 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
   int tab = 0;
   int selectedSkin = 0;
   int selectedCape = 0;
+  String? _skinPath;
+  String? _capePath;
+  String _skinName = 'Imported skin';
+  String _capeName = 'Imported cape';
 
-  static const skins = ['Steve', 'Alex', 'Imported skin'];
-  static const capes = ['No cape', 'Imported cape'];
+  List<String> get skins => ['Steve', 'Alex', if (_skinPath != null) _skinName];
+  List<String> get capes => ['No cape', if (_capePath != null) _capeName];
+
+  Future<void> _importCosmetic() async {
+    final isSkin = tab == 0;
+    try {
+      final picked = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['png'],
+        withData: true,
+      );
+      if (picked == null || picked.files.isEmpty) return;
+      final item = picked.files.single;
+      final bytes = item.bytes ??
+          (item.path == null ? null : await File(item.path!).readAsBytes());
+      if (bytes == null || bytes.isEmpty) {
+        throw Exception('Could not read the selected PNG file.');
+      }
+
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      final width = frame.image.width;
+      final height = frame.image.height;
+      frame.image.dispose();
+      codec.dispose();
+
+      final valid = isSkin
+          ? ((width == 64 && height == 64) || (width == 64 && height == 32))
+          : (width == 64 && height == 32);
+      if (!valid) {
+        throw Exception(isSkin
+            ? 'Skin PNG must be 64×64 or legacy 64×32.'
+            : 'Cape PNG must be 64×32.');
+      }
+
+      final support = await getApplicationSupportDirectory();
+      final folder = Directory(
+        '${support.path}${Platform.pathSeparator}flashlauncher${Platform.pathSeparator}cosmetics',
+      );
+      await folder.create(recursive: true);
+      final safeName = (item.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_'));
+      final destination = File(
+        '${folder.path}${Platform.pathSeparator}${isSkin ? 'skin_' : 'cape_'}$safeName',
+      );
+      await destination.writeAsBytes(bytes, flush: true);
+      if (!mounted) return;
+      setState(() {
+        if (isSkin) {
+          _skinPath = destination.path;
+          _skinName = item.name;
+          selectedSkin = 2;
+        } else {
+          _capePath = destination.path;
+          _capeName = item.name;
+          selectedCape = 1;
+        }
+      });
+      _showNotice(context, isSkin ? 'Skin imported and saved locally.' : 'Cape imported and saved locally.');
+    } catch (error) {
+      if (!mounted) return;
+      _showNotice(context, 'Import failed: $error');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1871,7 +1938,13 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                       gradient: const LinearGradient(
                         colors: [Color(0xFF183D5A), Color(0xFF111C2E)]),
                       borderRadius: BorderRadius.circular(15)),
-                    child: Center(child: _PixelCharacter(cape: tab == 1 || selectedCape > 0)))),
+                    child: Center(
+                    child: tab == 0 && selectedSkin >= 2 && _skinPath != null
+                        ? Image.file(File(_skinPath!), fit: BoxFit.contain)
+                        : tab == 1 && selectedCape >= 1 && _capePath != null
+                            ? Image.file(File(_capePath!), fit: BoxFit.contain)
+                            : _PixelCharacter(cape: tab == 1 || selectedCape > 0),
+                  ))),
                 const SizedBox(width: 18),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('PLAYER PREVIEW', style: TextStyle(
@@ -1908,6 +1981,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
               for (var i = 0; i < items.length; i++)
                 _WardrobeItem(
                   title: items[i],
+                  imagePath: tab == 0 && i == 2 ? _skinPath : (tab == 1 && i == 1 ? _capePath : null),
                   icon: tab == 0 ? Icons.face_rounded : Icons.dry_cleaning_rounded,
                   selected: selected == i,
                   onTap: () => setState(() {
@@ -1917,16 +1991,14 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
             ]),
             const SizedBox(height: 18),
             OutlinedButton.icon(
-              onPressed: () => _showNotice(context,
-                tab == 0 ? 'Import a Minecraft skin PNG file (64×64 or 64×32). Skin lookup by username is not supported.' :
-                  'Import a cape PNG file. Cape lookup by username is not supported.'),
+              onPressed: _importCosmetic,
               icon: const Icon(Icons.add_rounded),
               label: Text(tab == 0 ? 'Import skin PNG' : 'Import cape PNG'),
               style: OutlinedButton.styleFrom(foregroundColor: ice,
                 side: const BorderSide(color: Color(0xFF315879)),
                 padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 14))),
             const SizedBox(height: 14),
-            const Text('Choose Steve/Alex or import your own PNG skin and cape. Cosmetics are selected locally; Minecraft apply/upload integration is still pending.',
+            const Text('Choose Steve/Alex or import PNG cosmetics. Imported files are saved on this device; applying them inside Minecraft still needs runtime integration.',
               style: TextStyle(color: muted, fontSize: 11)),
           ]),
         ),
@@ -1937,11 +2009,12 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
 
 class _WardrobeItem extends StatelessWidget {
   final String title;
+  final String? imagePath;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
   const _WardrobeItem({
-    required this.title, required this.icon, required this.selected, required this.onTap,
+    required this.title, this.imagePath, required this.icon, required this.selected, required this.onTap,
   });
 
   @override
@@ -1961,7 +2034,10 @@ class _WardrobeItem extends StatelessWidget {
             height: 72, width: double.infinity,
             decoration: BoxDecoration(
               color: const Color(0xFF1A2D43), borderRadius: BorderRadius.circular(10)),
-            child: Icon(icon, color: selected ? ice : muted, size: 34),
+            child: imagePath != null
+                ? Image.file(File(imagePath!), fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => Icon(icon, color: selected ? ice : muted, size: 34))
+                : Icon(icon, color: selected ? ice : muted, size: 34),
           ),
           const SizedBox(height: 10),
           Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),

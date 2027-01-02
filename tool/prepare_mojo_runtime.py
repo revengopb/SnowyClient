@@ -51,6 +51,17 @@ def main() -> None:
         "<string name=\"error_fatal\">FlashLauncher has unexpectedly crashed</string>",
         "fatal error branding",
     )
+    color_patches = [
+        ('<color name="minebutton_color">#91dffb</color>', '<color name="minebutton_color">#69D8FF</color>', "primary button color"),
+        ('<color name="background_app">#181818</color>', '<color name="background_app">#07111E</color>', "launcher background"),
+        ('<color name="background_status_bar">#242424</color>', '<color name="background_status_bar">#07111E</color>', "status bar background"),
+        ('<color name="background_bottom_bar">#232323</color>', '<color name="background_bottom_bar">#101D2D</color>', "launcher bottom bar"),
+        ('<color name="primary_text">#FFFFFF</color>', '<color name="primary_text">#F3F8FC</color>', "primary text"),
+        ('<color name="secondary_text">#B2B2B2</color>', '<color name="secondary_text">#91A4BB</color>', "secondary text"),
+    ]
+    for old_color, new_color, description in color_patches:
+        replace_once("app_mojo/src/main/res/values/colors.xml", old_color, new_color, description)
+
     replace_once(
         "app_mojo/src/main/AndroidManifest.xml",
         'android:theme="@style/MojoLauncher.AppTheme"',

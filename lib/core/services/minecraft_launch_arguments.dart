@@ -1,3 +1,4 @@
+import 'dart:ffi';
 import 'dart:io';
 
 import '../models/launcher_instance.dart';
@@ -161,7 +162,7 @@ class MinecraftLaunchArgumentsBuilder {
   }
 
   bool _architectureMatches(String value) {
-    final arch = Platform.version.toLowerCase();
+    final arch = Abi.current().name.toLowerCase();
     if (value == 'x86') return arch.contains('ia32') || arch.contains('x86');
     if (value == 'x86_64') return arch.contains('x64') || arch.contains('x86_64');
     return arch.contains(value.toLowerCase());
